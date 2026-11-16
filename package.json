@@ -13,7 +13,7 @@
     "generate:social": "node scripts/generate-social.mjs",
     "eval:whisper": "node scripts/eval-whisper.mjs",
     "test:fixtures": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-fixtures.ps1",
-    "deploy": "wrangler pages deploy dist --project-name kinotingla"
+    "predeploy": "npm run build && npm test"
   },
   "dependencies": {
     "@ffmpeg/ffmpeg": "^0.12.15",

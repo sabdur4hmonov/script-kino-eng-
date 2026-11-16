@@ -21,29 +21,17 @@ npm run preview
 
 The production app is only `dist/`. It does not need a running Node server.
 
-## Deploy to Cloudflare Pages
+## Birinchi deploy — 5 qadam
 
-### Git integration (recommended)
+1. Cloudflare boshqaruv paneliga kiring va **Workers & Pages** bo‘limini oching.
+2. **Create** → **Pages** → **Connect to Git** ni tanlang. GitHub so‘rasa, repozitoriyga kirishga ruxsat bering.
+3. `sabdur4hmonov/script-kino-eng-` repozitoriysini tanlang, **Begin setup** tugmasini bosing va **Production branch** maydonida `main` ni belgilang.
+4. **Build command** maydoniga `npm run build`, **Build output directory** maydoniga `dist` yozing. **Root directory** maydonini bo‘sh qoldiring. **Environment variables** bo‘limida `NODE_VERSION` qiymatini `24` qilib qo‘shing.
+5. **Save and Deploy** tugmasini bosing. Joylash tugagach, Cloudflare bergan bepul `*.pages.dev` manzilini oching. Keyingi safar `main` tarmog‘iga yuborilgan o‘zgarishlar avtomatik joylanadi.
 
-1. Sign in to the Cloudflare dashboard on the Free plan and open **Workers & Pages**.
-2. Select **Create** → **Pages** → **Connect to Git**. Choose GitHub and authorize access to the repository if prompted.
-3. Select `sabdur4hmonov/script-kino-eng-` and continue to setup. Choose a project name and set the production branch to `main`.
-4. Set the build command to `npm run build` and the build output directory to `dist`. Leave the root directory at the repository root.
-5. Under **Environment variables**, add `NODE_VERSION` with value `24`.
-6. Select **Save and Deploy**. Open the generated `https://<project-name>.pages.dev` address. That default subdomain works on the Free plan. Subsequent pushes to `main` trigger a new build.
+Keyingi o‘zgarishlarni GitHub’ga yuborishdan oldin terminalda `npm run predeploy` buyrug‘ini ishga tushiring. U avval loyiha buildini yaratadi, so‘ng unit testlarni bajaradi.
 
-Cloudflare's official [build configuration](https://developers.cloudflare.com/pages/configuration/build-configuration/) lists `npm run build` and `dist` for React/Vite. No API keys or backend bindings are required by the app.
-
-### Direct upload with Wrangler
-
-```powershell
-npm run build
-npx wrangler login
-npx wrangler pages project create kinotingla --production-branch main
-npm run deploy
-```
-
-If that project name is taken, change `name` in `wrangler.toml` and `--project-name` in the deploy script. Authentication belongs to your local Cloudflare CLI; no credentials are bundled into the site. The build includes Cloudflare `_headers` for WASM and HTTPS media access. Whisper weights and ONNX Runtime are fetched on demand. The matching runtime binaries and FFmpeg core are served from jsDelivr so no deployed asset exceeds the Pages 25 MiB limit.
+[Cloudflare Pages’ning Git orqali joylash bo‘yicha rasmiy qo‘llanmasi](https://developers.cloudflare.com/pages/get-started/git-integration/)
 
 ### Web Analytics (optional)
 
