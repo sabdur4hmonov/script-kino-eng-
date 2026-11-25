@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, KeyboardEvent } from 'react'
 import { uz as t } from './i18n/uz'
-import { HelpDialog } from './HelpDialog'
+import { lazy, Suspense } from 'react'
 import type { HelpTopic } from './HelpDialog'
 import { useAudioFallback } from './lib/use-audio-fallback'
 import { usePronunciation } from './lib/use-pronunciation'
@@ -41,6 +41,7 @@ const freshSession = (key: string, mediaName?: string, mediaSize?: number): Sess
 const initialDevice = (): Device =>
   navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches ? 'phone' : 'desktop'
 
+const HelpDialog = lazy(() => import('./HelpDialog').then(module => ({ default: module.HelpDialog })))
 const demoKey = 'demo:tears-of-steel:1'
 
 export default function App({ initialMedia, demoSubtitles }: { initialMedia: File | URL; demoSubtitles?: string }) {
@@ -1865,13 +1866,11 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
           {t.feedback}
         </a>
       <a className="help-link" href="/THIRD_PARTY_NOTICES.html">{t.licenses}</a></footer>
-      <HelpDialog
-        topic={helpTopic}
-        onClose={() => {
-          setHelpTopic(null)
-          helpTrigger.current?.focus()
-        }}
-      />
+      {helpTopic && (
+        <Suspense fallback={null}>
+          <HelpDialog topic={helpTopic} onClose={() => { setHelpTopic(null); helpTrigger.current?.focus() }} />
+        </Suspense>
+      )}
     </div>
   )
 }

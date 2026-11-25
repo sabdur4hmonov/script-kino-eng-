@@ -1,12 +1,12 @@
 import { lazy, Suspense, useRef, useState } from 'react'
 import { PracticeArea } from './ErrorReporting'
-import { HelpDialog } from './HelpDialog'
 import { Icon } from './Icon'
 import { ThemeToggle } from './ThemeToggle'
 import { FEEDBACK_URL } from './config'
 import { uz as t } from './i18n/uz'
 import { MEDIA_EXTENSIONS, mediaLink } from './lib/media-input'
 
+const HelpDialog = lazy(() => import('./HelpDialog').then(module => ({ default: module.HelpDialog })))
 const SavedMovies = lazy(() => import('./SavedMovies').then(module => ({ default: module.SavedMovies })))
 
 export function Landing({ onSelect, onDemo, demoLoading }: { onSelect: (media: File | URL) => void; onDemo: () => Promise<void>; demoLoading: boolean }) {
@@ -190,7 +190,11 @@ export function Landing({ onSelect, onDemo, demoLoading }: { onSelect: (media: F
         <span>{t.footer}</span><span>{t.footerNote}</span>
         <a className="help-link feedback-link" href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">{t.feedback}</a>
       <a className="help-link" href="/THIRD_PARTY_NOTICES.html">{t.licenses}</a></footer>
-      <HelpDialog topic={help ? 'subtitles' : null} onClose={() => { setHelp(false); helpTrigger.current?.focus() }} />
+      {help && (
+        <Suspense fallback={null}>
+          <HelpDialog topic="subtitles" onClose={() => { setHelp(false); helpTrigger.current?.focus() }} />
+        </Suspense>
+      )}
     </div>
   )
 }
