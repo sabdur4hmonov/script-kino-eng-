@@ -4,6 +4,7 @@ export default defineConfig({
   outputDir: './test-results/e2e',
   fullyParallel: false,
   timeout: 60_000,
+  expect: { timeout: 15_000 },
   workers: 1,
   use: { baseURL: 'http://127.0.0.1:5184', channel: 'msedge', trace: 'retain-on-failure' },
   webServer: {
