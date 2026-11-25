@@ -16,6 +16,7 @@ export type Attempt = {
   total: number
   chars: number
   ms: number
+  wpmEligible?: boolean
   device: Device
   at: number
   mistakes?: string[]
@@ -38,6 +39,7 @@ export type Session = {
     cueId: string
     answer: string
     ms: number
+    wpmEligible?: boolean
     device: Device
     checked: boolean
     attemptAt?: number

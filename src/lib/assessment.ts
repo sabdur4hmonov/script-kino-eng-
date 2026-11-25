@@ -29,7 +29,7 @@ export function attemptResult(
     spelling: next.spelling,
     correct: next.correct,
     total: next.total,
-    chars: old.ms ? next.chars : 0,
+    chars: old.ms && old.wpmEligible !== false ? next.chars : 0,
   }
   attempts[index] = replacement
   return { ...session, attempts, mistakes, spelling }

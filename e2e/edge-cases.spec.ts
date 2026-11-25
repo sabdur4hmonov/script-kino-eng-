@@ -88,3 +88,21 @@ test('an unfinished answer resumes and storage failure leaves practice usable', 
     another.getByRole('textbox', { name: 'Eshitganingizni inglizcha yozing' }),
   ).toBeEditable()
 })
+
+test('a pasted draft reopened before checking earns zero WPM', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Video tanlang', { exact: true }).setInputFiles(media('sample.mp4'))
+  await expect(page.getByRole('button', { name: 'SRT / VTT qo‘shish', exact: true })).toBeEnabled()
+  await page.getByLabel('SRT / VTT qo‘shish', { exact: true }).setInputFiles(media('sample.srt'))
+  const input = page.locator('#dictation')
+  await input.dispatchEvent('paste')
+  await input.fill('do not forget your twenty tickets')
+  await input.blur()
+  await expect(page.getByText('Shu brauzerda saqlandi', { exact: true })).toBeVisible()
+  await page.reload()
+  await page.getByLabel('Video tanlang', { exact: true }).setInputFiles(media('sample.mp4'))
+  await expect(input).toHaveValue('do not forget your twenty tickets')
+  await page.getByRole('button', { name: 'Tekshirish', exact: true }).click()
+  await expect(page.locator('.answer-heading b')).toHaveText('100%')
+  await expect(page.locator('.stats-numbers > div').nth(1).locator('strong')).toHaveText('0')
+})

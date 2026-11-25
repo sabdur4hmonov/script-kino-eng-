@@ -156,9 +156,8 @@ export default function App() {
   const audioClipRun = useRef<AbortController | undefined>(undefined)
   const [converting, setConverting] = useState(false)
   const clipTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const typing = useRef({ ms: 0, last: 0, device: initialDevice() })
+  const typing = useRef({ ms: 0, last: 0, device: initialDevice(), wpmEligible: true })
   const draftTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const pasted = useRef(false)
   useVisualViewport()
   const pronunciation = usePronunciation()
 
@@ -271,8 +270,7 @@ export default function App() {
     setResult(work?.checked ? checkAnswer(cueText, work.answer, cueWords) : undefined)
     setRevealed(work?.revealed ?? false)
     setEditing(false)
-    pasted.current = false
-    typing.current = { ms: work?.ms ?? 0, last: 0, device: work?.device ?? initialDevice() }
+    typing.current = { ms: work?.ms ?? 0, last: 0, device: work?.device ?? initialDevice(), wpmEligible: !work || work.wpmEligible === true }
   }, [cue?.id, cue?.text, session?.fingerprint, session?.source, stopClip])
 
   async function pickVideo(selected?: File | URL) {
@@ -360,8 +358,7 @@ export default function App() {
     setResult(undefined)
     setRevealed(false)
     setEditing(false)
-    typing.current = { ms: 0, last: 0, device }
-    pasted.current = false
+    typing.current = { ms: 0, last: 0, device, wpmEligible: true }
     setSession((current) => {
       if (!current) return current
       return {
@@ -525,7 +522,7 @@ export default function App() {
     const at = Date.now()
     setResult(checked)
     setRevealed(true)
-    const measurement = typing.current
+    const measurement = { ...typing.current }
     setStatsDevice(measurement.device)
     setSession((current) => {
       if (!current) return current
@@ -543,6 +540,7 @@ export default function App() {
           cueId: cue.id,
           answer,
           ms: measurement.ms,
+          wpmEligible: measurement.wpmEligible,
           device: measurement.device,
           checked: true,
           revealed: true,
@@ -554,8 +552,9 @@ export default function App() {
             cueId: cue.id,
             correct: checked.correct,
             total: checked.total,
-            chars: pasted.current ? 0 : checked.chars,
-            ms: pasted.current ? 0 : measurement.ms,
+            chars: measurement.wpmEligible ? checked.chars : 0,
+            ms: measurement.wpmEligible ? measurement.ms : 0,
+            wpmEligible: measurement.wpmEligible,
             device: measurement.device,
             at,
             mistakes: checked.mistakes,
@@ -590,6 +589,15 @@ export default function App() {
   function onTyping(event: ChangeEvent<HTMLTextAreaElement>) {
     const now = performance.now(),
       clock = typing.current
+    const change = event.nativeEvent as InputEvent
+    const value = event.target.value
+    let start = 0
+    while (start < answer.length && start < value.length && answer[start] === value[start]) start++
+    let end = 0
+    while (end < answer.length - start && end < value.length - start &&
+      answer[answer.length - 1 - end] === value[value.length - 1 - end]) end++
+    if (change.inputType === 'insertFromPaste' || change.inputType === 'insertReplacementText' ||
+      Math.max(change.data?.length ?? 0, value.length - start - end) > 5) clock.wpmEligible = false
     if (clock.last) clock.ms += now - clock.last < 2000 ? now - clock.last : 150
     else clock.ms += 150
     clock.last = now
@@ -604,6 +612,7 @@ export default function App() {
       cueId: cue.id,
       answer: value,
       ms: typing.current.ms,
+      wpmEligible: typing.current.wpmEligible,
       device: typing.current.device,
       checked: !!result,
       revealed: shown || revealed,
@@ -735,6 +744,7 @@ export default function App() {
     setResult(undefined)
     setAnswer('')
     setRevealed(false)
+    typing.current.wpmEligible = true
     typing.current.ms = 0
     typing.current.last = 0
   }
@@ -1078,8 +1088,7 @@ export default function App() {
                           ? { ...current, index: 0, work: undefined, completed: false }
                           : current,
                       )
-                      typing.current = { ms: 0, last: 0, device }
-                      pasted.current = false
+                      typing.current = { ms: 0, last: 0, device, wpmEligible: true }
                       setResult(undefined)
                       setAnswer('')
                       setRevealed(false)
@@ -1165,7 +1174,7 @@ export default function App() {
                       queueDraft(answer, revealed, true)
                     }}
                     onPaste={() => {
-                      pasted.current = true
+                      typing.current.wpmEligible = false
                       typing.current.last = 0
                     }}
                     autoCorrect="off"
