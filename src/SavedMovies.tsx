@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { deleteSavedMovies, listSavedMovies } from './lib/storage'
 import { uz as t } from './i18n/uz'
 
-export default function SavedMovies({ currentKey, initiallyOpen }: { currentKey?: string; initiallyOpen?: boolean }) {
+export default function SavedMovies({ currentKey, initiallyOpen, stopActive }: { currentKey?: string; initiallyOpen?: boolean; stopActive?: () => void }) {
   const [movies, setMovies] = useState<Awaited<ReturnType<typeof listSavedMovies>>>([])
   const [failed, setFailed] = useState(false)
 
@@ -12,9 +12,11 @@ export default function SavedMovies({ currentKey, initiallyOpen }: { currentKey?
   }
   async function remove(key?: string) {
     if (!window.confirm(t.confirmDeleteMovies)) return
+    const removeActive = currentKey && (key === undefined || key === currentKey)
+    if (removeActive) stopActive?.()
     try {
       await deleteSavedMovies(key)
-      if (currentKey && (key === undefined || key === currentKey)) window.location.reload()
+      if (removeActive) window.location.reload()
       else await refresh()
     } catch { setFailed(true) }
   }

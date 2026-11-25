@@ -1852,7 +1852,14 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
             )}
           </section>
         )}
-        <SavedMovies currentKey={session?.fingerprint} />
+        <SavedMovies currentKey={session?.fingerprint} stopActive={() => {
+          generation.current++
+          clearTimeout(draftTimer.current)
+          loadAbort.current?.abort()
+          abort.current?.abort()
+          ai.contextRef.current?.abort()
+          stopClip()
+        }} />
         <div className="privacy-note">
           <Icon name="lock" size={18} />
           <div>
