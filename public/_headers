@@ -1,5 +1,12 @@
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://static.cloudflareinsights.com/beacon.min.js; style-src 'self' 'unsafe-inline'; media-src 'self' blob: https:; img-src 'self' data: blob:; connect-src https: blob: https://cloudflareinsights.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; frame-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob: https:; img-src 'self' data: blob:; connect-src https: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/analytics
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js; connect-src https://cloudflareinsights.com; frame-ancestors 'self'; base-uri 'none'
+/analytics.html
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js; connect-src https://cloudflareinsights.com; frame-ancestors 'self'; base-uri 'none'

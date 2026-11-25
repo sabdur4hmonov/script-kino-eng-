@@ -3,20 +3,25 @@ import { loadAnalytics } from './analytics'
 
 afterEach(() => vi.unstubAllGlobals())
 
-it('only inserts one production beacon and sends no application fields', () => {
-  const scripts: Array<{ id: string; src: string; type: string; referrerPolicy: string; dataset: { cfBeacon: string } }> = []
+it('starts one analytics frame in production and sends only its token', () => {
+  let frame: { id: string; src: string; referrerPolicy: string } | undefined
+  const postMessage = vi.fn()
+  vi.stubGlobal('location', { origin: 'https://example.org' })
   vi.stubGlobal('document', {
-    getElementById: (id: string) => scripts.find(script => script.id === id),
-    createElement: () => ({ dataset: {} }),
-    head: { append: (script: (typeof scripts)[number]) => scripts.push(script) },
+    getElementById: () => frame,
+    createElement: () => ({
+      contentWindow: { postMessage },
+      addEventListener: (_event: string, load: () => void) => load(),
+    }),
+    body: { append: (element: typeof frame) => { frame = element } },
   })
   loadAnalytics(false, 'example-token')
   loadAnalytics(true, '  ')
-  expect(scripts).toEqual([])
+  expect(frame).toBeUndefined()
   loadAnalytics(true, 'example-token')
   loadAnalytics(true, 'another-token')
-  expect(scripts).toHaveLength(1)
-  expect(scripts[0].type).toBe('module')
-  expect(scripts[0].src).toBe('https://static.cloudflareinsights.com/beacon.min.js')
-  expect(JSON.parse(scripts[0].dataset.cfBeacon)).toEqual({ token: 'example-token', spa: false })
+  expect(frame).toMatchObject({ src: '/analytics.html', referrerPolicy: 'no-referrer' })
+  expect(postMessage).toHaveBeenCalledExactlyOnceWith(
+    { type: 'kinotingla-analytics', token: 'example-token' }, 'https://example.org',
+  )
 })

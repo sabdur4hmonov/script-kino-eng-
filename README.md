@@ -37,7 +37,7 @@ Keyingi o‘zgarishlarni GitHub’ga yuborishdan oldin terminalda `npm run prede
 
 1. In the Cloudflare dashboard, open **Analytics & Logs** → **Web Analytics** → **Add site**, then enter your Pages hostname.
 2. Choose manual setup and copy the beacon token into `CF_ANALYTICS_TOKEN` in `src/config.ts`. Use manual setup alone so Pages does not also inject a beacon.
-3. Rebuild and redeploy. The cookieless beacon uses page and performance metrics in production only. An empty token disables it. The app passes no file names, subtitle text, or practice data to the beacon.
+3. Rebuild and redeploy. The cookieless beacon uses page and performance metrics in production only. An empty token disables it. The beacon runs in a fixed, blank same-origin frame with no referrer. Its DOM contains no media, captions, file names, inputs, or results. The parent sends only the configured token. This isolates the beacon’s performance observations from the practice page, so Core Web Vitals describe the frame only. Leave Cloudflare Pages automatic injection disabled so the practice document never runs a beacon.
 
 ### Social preview and home-screen icons
 
