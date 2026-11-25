@@ -121,3 +121,5 @@ npm run eval:whisper -- tiny
 ```
 
 The first command runs all three models. Use model names as arguments to select a subset. It prints word error rate (substitutions, insertions and deletions divided by reference word count) per file, aggregate WER per model, and wall-clock seconds per audio minute including model initialization. Keep evaluation clips and subtitles in the Git-ignored directory.
+
+The English spelling dictionary is the public-domain [ENABLE word list](https://github.com/dolph/dictionary/blob/master/enable1.txt). It is loaded from this site after a media selection.

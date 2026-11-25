@@ -12,7 +12,7 @@ import { updateDiagnostics } from './lib/diagnostics'
 import { FEEDBACK_URL } from './config'
 import type { Device, MediaScan, Session } from './types'
 import { parseSubtitles, timeLabel, durationLabel, cleanText } from './lib/subtitles'
-import { checkAnswer, normalize } from './lib/checking'
+import { checkAnswer, loadSpellingVocabulary, normalize } from './lib/checking'
 import { attemptResult, readyAlternative } from './lib/assessment'
 import { doubtfulThreshold, sentences } from './lib/transcript'
 import { WhisperClient } from './lib/whisper-client'
@@ -280,6 +280,7 @@ export default function App() {
 
   async function pickVideo(selected?: File | URL) {
     if (!selected) return
+    void loadSpellingVocabulary()
     const remote = selected instanceof URL
     if (
       !remote &&

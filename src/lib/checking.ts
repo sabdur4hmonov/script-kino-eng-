@@ -108,7 +108,23 @@ export function editDistance(a: ArrayLike<string>, b: ArrayLike<string>) {
   return row[b.length]
 }
 
-export function normalize(text: string): string[] {
+let vocabulary: ReadonlySet<string> | undefined
+let vocabularyLoad: Promise<void> | undefined
+
+export function loadSpellingVocabulary() {
+  return vocabularyLoad ??= fetch(import.meta.env.BASE_URL + 'english-words.txt')
+    .then(response => {
+      if (!response.ok) throw new Error('English spelling vocabulary unavailable')
+      return response.text()
+    })
+    .then(text => { vocabulary = new Set(text.split(/\s+/).filter(Boolean)) })
+    .catch(() => { vocabularyLoad = undefined })
+}
+
+const suffixes = ['', 's', 'ed', 'ing', 'hood', 'hoods']
+for (const suffix of suffixes) variants['neighbour' + suffix] = 'neighbor' + suffix
+
+export function normalize(text: string, alternatives = false): string[] {
   let value = text
     .toLowerCase()
     .replace(/[’‘]/g, "'")
@@ -119,6 +135,10 @@ export function normalize(text: string): string[] {
     .replace(/(^|\s)'cause\b/g, '$1because')
     .replace(/(\d),(?=\d{3}(?:\D|$))/g, '$1')
   value = value.replace(/\b[\w']+\b/g, (word) => {
+    if (alternatives && /^(?:he|she|it|that|there|what|who|here)'s$/.test(word))
+      return word.slice(0, -2) + ' kinotinglacontracts '
+    if (alternatives && /^(?:i|you|he|she|it|we|they|who|that)'d$/.test(word))
+      return word.slice(0, -2) + ' kinotinglacontractd '
     let expanded =
       contractions[word] ??
       word
@@ -130,6 +150,8 @@ export function normalize(text: string): string[] {
     return expanded
   })
   value = value
+    .replace(/\b(\d{1,12})\.(\d+)\b/g, (_, whole: string, fraction: string) =>
+      numberWords(Number(whole)) + ' point ' + Array.from(fraction, digit => small[Number(digit)]).join(' '))
     .replace(/\b\d{1,12}\b/g, (word) => numberWords(Number(word)))
     .replace(/'/g, '')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
@@ -141,7 +163,7 @@ export function normalize(text: string): string[] {
     .slice(0, 400)
 }
 
-export function checkAnswer(expected: string, typed: string, words?: WhisperChunk[]) {
+export function checkAnswer(expected: string, typed: string, words?: WhisperChunk[], dictionary = vocabulary) {
   const a = normalize(expected),
     b = normalize(typed)
   // Attribute expanded words back to the characters actually typed: entering
@@ -175,7 +197,13 @@ export function checkAnswer(expected: string, typed: string, words?: WhisperChun
     if (items.length) sentenceStart = /[.!?][”"')]*$/.test(word)
     cursor += items.length
   }
-  const matches = (i: number, j: number) => a[i] === b[j]
+  const left = normalize(expected, true), right = normalize(typed, true)
+  function matches(i: number, j: number) {
+    if (a[i] === b[j]) return true
+    const pair = [left[i], right[j]]
+    return pair.includes('kinotinglacontracts') && pair.some(word => word === 'is' || word === 'has') ||
+      pair.includes('kinotinglacontractd') && pair.some(word => word === 'had' || word === 'would')
+  }
   const table = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1))
   for (let i = a.length - 1; i >= 0; i--)
     for (let j = b.length - 1; j >= 0; j--)
@@ -213,7 +241,7 @@ export function checkAnswer(expected: string, typed: string, words?: WhisperChun
       index += count
     }
   }
-  const graded = markSpelling(forgiveDoubtful(diff, doubtful), editDistance, names)
+  const graded = markSpelling(forgiveDoubtful(diff, doubtful), editDistance, names, dictionary)
   const spelling = graded.filter((word) => word.kind === 'spelling')
   correct += spelling.length / 2
   chars += spelling.reduce((sum, word) => sum + (credits[word.typed ?? -1]?.chars ?? 0) / 2, 0)

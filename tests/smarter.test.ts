@@ -35,3 +35,15 @@ test('May versus day receives half credit and is excluded from missing words', (
   expect(result.diff.some(word => word.kind === 'spelling' && word.text === 'day')).toBe(true)
   expect(result.mistakes).toEqual([])
 })
+
+test('aligns contraction alternatives, decimal digits and inflected regional spellings', () => {
+  expect(checkAnswer('She has finished and I had left.', 'She’s finished and I’d left.').accuracy).toBe(100)
+  expect(checkAnswer('It costs 3.05 dollars.', 'It costs three point zero five dollars.').accuracy).toBe(100)
+  expect(checkAnswer('Our neighbours live on neighbouring streets.', 'Our neighbors live on neighboring streets.').accuracy).toBe(100)
+})
+
+test('a valid English substitution is wrong rather than a spelling error', () => {
+  const result = checkAnswer('I saw a cat.', 'I saw a car.', undefined, new Set(['car', 'cat']))
+  expect(result.spelling).toEqual([])
+  expect(result.mistakes).toEqual(['cat'])
+})
