@@ -9,7 +9,11 @@ export type TranscriptWindow = {
   wordTimestamps: boolean
   model: WhisperModel
 }
-export type Corpus = { duration: number; windows: TranscriptWindow[] }
+export type Corpus = {
+  duration: number
+  windows: TranscriptWindow[]
+  settings?: { model: WhisperModel; revision: string; pipelineVersion: number }
+}
 export const aheadSeconds = 300
 
 export function nextWindow(corpus: Corpus, position: number, priority?: number) {

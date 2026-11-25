@@ -1,5 +1,11 @@
 export type WhisperModel = 'tiny' | 'base' | 'small'
 export const whisperModels = ['tiny', 'base', 'small'] as const
+export const modelRevisions: Record<WhisperModel, string> = {
+  tiny: 'aeaa13760958b03fac5062f457d317d3319c3168',
+  base: 'fa239a41836c3305f6beec180e5940f3823ff5b8',
+  small: '8085393831131554ad978a4e438295a734d3d2c0',
+}
+export const transcriptPipelineVersion = 2
 export const sampleRate = 16000
 export type WhisperChunk = {
   text: string

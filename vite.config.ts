@@ -2,16 +2,8 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import type { Plugin } from 'vite'
 import { buildInfo, socialMetadata } from './build-meta.ts'
-import { createRequire } from 'node:module'
-import { readFileSync } from 'node:fs'
-import { resolve, dirname } from 'node:path'
 
-const require = createRequire(import.meta.url)
-const ortVersion = (
-  JSON.parse(
-    readFileSync(resolve(dirname(require.resolve('onnxruntime-web')), '../package.json'), 'utf8'),
-  ) as { version: string }
-).version
+const ortVersion = '1.31.0-dev.20260914-8d85527a0'
 
 function remoteOrtWasm(): Plugin {
   return {

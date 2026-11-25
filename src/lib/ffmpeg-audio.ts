@@ -3,6 +3,19 @@ import { reportError } from './diagnostics'
 import { sampleRate } from './whisper-types'
 
 const core = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.9/dist/esm/ffmpeg-core'
+const hashes = {
+  js: '67a48f11645f85439f3fde4f2119042c16b374b910206b7a7a24f342e28dcae3',
+  wasm: '9f57947a5bd530d8f00c5b3f2cb2a3492faa7e5d823315342d6a8656d0a6b7b7',
+}
+async function verifiedCore(extension: keyof typeof hashes, signal: AbortSignal) {
+  const response = await fetch(core + '.' + extension, { signal, credentials: 'omit' })
+  if (!response.ok) throw new Error('FFmpeg core unavailable')
+  const data = await response.arrayBuffer()
+  const digest = await crypto.subtle.digest('SHA-256', data)
+  const hash = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('')
+  if (hash !== hashes[extension]) throw new Error('FFmpeg core unavailable')
+  return data
+}
 export const fallbackCodec = (codec: string) =>
   /^(?:ac-?3|e-?ac-?3|ec-3|dts|a_ac3|a_eac3|a_dts)$/i.test(codec)
 
@@ -28,15 +41,15 @@ export function fallbackAudio(file: File, lifetime: AbortSignal) {
   }
   async function mount() {
     lifetime.throwIfAborted()
-    const response = await fetch(core + '.js', { signal: lifetime, credentials: 'omit' })
-    if (!response.ok) throw new Error('FFmpeg core unavailable')
-    const module = URL.createObjectURL(
-      new Blob([await response.text()], { type: 'text/javascript' }),
-    )
+    const [js, wasm] = await Promise.all([verifiedCore('js', lifetime), verifiedCore('wasm', lifetime)])
+    lifetime.throwIfAborted()
+    const module = URL.createObjectURL(new Blob([js], { type: 'text/javascript' }))
+    const binary = URL.createObjectURL(new Blob([wasm], { type: 'application/wasm' }))
     try {
-      await ffmpeg.load({ coreURL: module, wasmURL: core + '.wasm' })
+      await ffmpeg.load({ coreURL: module, wasmURL: binary })
     } finally {
       URL.revokeObjectURL(module)
+      URL.revokeObjectURL(binary)
     }
     await ffmpeg.createDir('/media')
     await ffmpeg.mount(FFFSType.WORKERFS, { blobs: [{ name: 'input', data: file }] }, '/media')

@@ -6,7 +6,7 @@ import { WhisperClient } from './whisper-client'
 import { coverage, nextWindow, transcriptSentences } from './transcript'
 import type { Corpus, TranscriptWindow } from './transcript'
 import type { fallbackAudio } from './ffmpeg-audio'
-import { sampleRate } from './whisper-types'
+import { modelRevisions, sampleRate, transcriptPipelineVersion } from './whisper-types'
 import type { WhisperModel } from './whisper-types'
 import { loadTranscript, saveTranscript } from './storage'
 
@@ -74,11 +74,14 @@ export function useTranscription({
     const { signal } = controller
     client.current = new WhisperClient()
     void (async () => {
-      const restored = await loadTranscript(key).catch(() => {
+      const settings = { model, revision: modelRevisions[model], pipelineVersion: transcriptPipelineVersion }
+      const saved = await loadTranscript(key).catch(() => {
         if (!signal.aborted) setStorageFailed(true)
         return undefined
       })
       signal.throwIfAborted()
+      const restored = saved?.settings?.model === model && saved.settings.revision === settings.revision &&
+        saved.settings.pipelineVersion === transcriptPipelineVersion ? saved : undefined
       const duration =
         restored?.duration ??
         (await scan.audio!.getDurationFromMetadata()) ??
@@ -92,7 +95,7 @@ export function useTranscription({
       else if (converter) decode.current = converter.decode
       else if (scan.localFile && /^(?:ac-?3|e-?ac-?3|ec-3|dts|a_ac3|a_eac3|a_dts)$/i.test(scan.audioCodec)) return
       else throw new Error('Native audio decoding unavailable')
-      const value = restored ?? { duration, windows: [] }
+      const value = restored ?? { duration, windows: [], settings }
       corpusRef.current = value
       setCorpus(value)
     })().catch(() => {
@@ -104,7 +107,7 @@ export function useTranscription({
       client.current = undefined
       contextRef.current = undefined
     }
-  }, [scan, converter, key, enabled, retry])
+  }, [scan, converter, key, enabled, retry, model])
 
   const active = enabled && key && owner.current === key ? corpus : undefined
   const done = !!active && coverage(active) >= active.duration - 0.001

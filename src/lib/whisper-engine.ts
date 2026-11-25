@@ -4,7 +4,7 @@ import type {
   ProgressInfo,
   Tensor,
 } from '@huggingface/transformers'
-import { sampleRate, tokenProbability } from './whisper-types'
+import { modelRevisions, sampleRate, tokenProbability } from './whisper-types'
 import type { WhisperChunk, WhisperModel } from './whisper-types'
 
 type Backend = 'webgpu' | 'wasm' | 'cpu'
@@ -32,6 +32,7 @@ async function load(model: WhisperModel, device: Backend, report: (bytes: number
     {
       device,
       dtype: 'q8',
+      revision: modelRevisions[model],
       progress_callback: (event: ProgressInfo) => {
         if (event.status === 'progress' && 'loaded' in event && 'file' in event) {
           loaded.set(event.file, event.loaded)
