@@ -7,6 +7,7 @@
 /analytics
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js; connect-src https://cloudflareinsights.com; frame-ancestors 'self'; base-uri 'none'
+
 /analytics.html
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js; connect-src https://cloudflareinsights.com; frame-ancestors 'self'; base-uri 'none'

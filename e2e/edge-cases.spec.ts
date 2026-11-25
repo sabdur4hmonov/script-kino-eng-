@@ -119,7 +119,7 @@ test('remote pronunciation needs explicit opt-in and remembers the preference', 
   await page.locator('.answer-words button').first().click()
   const speak = page.getByRole('button', { name: 'Talaffuz', exact: true })
   await expect(speak).toBeDisabled()
-  await expect(page.getByText('Mos mahalliy inglizcha ovoz topilmadi.')).toBeVisible()
+  await expect(page.getByRole('group', { name: 'So‘z amallari' }).getByText('Mos mahalliy inglizcha ovoz topilmadi.')).toBeVisible()
   await page.getByRole('checkbox', { name: /^Onlayn ovozdan foydalanish/ }).check()
   await expect(speak).toBeEnabled()
   expect(await page.evaluate(() => localStorage.getItem('kinotingla-online-voice'))).toBe('true')

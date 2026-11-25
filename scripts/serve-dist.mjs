@@ -3,11 +3,12 @@ import { readFile } from 'node:fs/promises'
 import { resolve, extname, sep } from 'node:path'
 
 const root = resolve('dist')
-const rules = (await readFile(resolve(root, '_headers'), 'utf8')).trim().split(/\r?\n\s*\r?\n/)
-  .map(block => {
-    const [path, ...lines] = block.split(/\r?\n/)
-    return { path, lines: lines.map(line => line.trim()) }
-  })
+const rules = []
+for (const line of (await readFile(resolve(root, '_headers'), 'utf8')).split(/\r?\n/)) {
+  if (!line.trim() || line.trimStart().startsWith('#')) continue
+  if (/^\s/.test(line)) rules.at(-1).lines.push(line.trim())
+  else rules.push({ path: line.trim(), lines: [] })
+}
 const types = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2',
