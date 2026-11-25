@@ -53,3 +53,8 @@ test('ready subtitles align by time and corrections replace only their own attem
   expect(updated.attempts[0].correct).toBe(3)
   expect(attemptResult(updated, 3, old).mistakes).toEqual(session.mistakes)
 })
+
+test('an entirely disputed answer is ungraded', () => {
+  expect(checkAnswer('green', 'blue', [{ text: 'green', start: 0, end: 1, confidence: 0.3 }]))
+    .toMatchObject({ total: 0, accuracy: null })
+})

@@ -1284,7 +1284,7 @@ export default function App() {
                     <div className="answer-panel" aria-live="polite">
                       <div className="answer-heading">
                         <span>{t.answer}</span>
-                        {result && (
+                        {result?.accuracy != null && (
                           <b
                             data-score={
                               result.accuracy >= 90
@@ -1299,6 +1299,7 @@ export default function App() {
                           </b>
                         )}
                       </div>
+                      {result && result.accuracy === null && <p>{t.ungraded}</p>}
                       <p className="answer-words" lang="en">
                         {cueText.split(/\s+/).map((word, i) => (
                           <WordActions

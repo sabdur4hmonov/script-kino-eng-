@@ -258,7 +258,7 @@ export function checkAnswer(expected: string, typed: string, words?: WhisperChun
     correct,
     total,
     chars,
-    accuracy: total ? Math.round((correct / total) * 100) : 100,
+    accuracy: total ? Math.round((correct / total) * 100) : null,
     mistakes: graded
       .filter((word) => word.kind === 'missing' && !names.has(word.expected ?? -1))
       .map((word) => word.text),

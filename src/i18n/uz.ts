@@ -234,6 +234,7 @@ export const uz = {
   doubtfulSubtitle: 'Subtitr shubhali',
   doubtfulWord: 'Shubhali so‘z',
   disputed: 'Bahsli',
+  ungraded: 'Baholash uchun ishonchli so‘z yetarli emas.',
   refineSubtitle: 'Aniqroq tekshirish',
   refining: 'Aniqroq tekshirilmoqda…',
   refineFailed: 'Bu jumla uchun aniqroq subtitr topilmadi.',
