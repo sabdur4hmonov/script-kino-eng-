@@ -6,7 +6,7 @@ test('word popovers offer translation from answers and mistakes without backgrou
 }) => {
   const externalRequests: string[] = []
   page.on('request', (request) => {
-    if (/^https?:/.test(request.url()) && !request.url().startsWith('http://127.0.0.1:5173/'))
+    if (/^https?:/.test(request.url()) && !request.url().startsWith('http://127.0.0.1:5184/'))
       externalRequests.push(request.url())
   })
   await page.goto('/')

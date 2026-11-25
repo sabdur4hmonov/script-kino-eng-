@@ -4,11 +4,11 @@ export default defineConfig({
   fullyParallel: false,
   timeout: 60_000,
   workers: 1,
-  use: { baseURL: 'http://127.0.0.1:5173', channel: 'msedge', trace: 'retain-on-failure' },
+  use: { baseURL: 'http://127.0.0.1:5184', channel: 'msedge', trace: 'retain-on-failure' },
   webServer: {
-    command: 'npm run dev -- --host 127.0.0.1',
-    url: 'http://127.0.0.1:5173',
-    reuseExistingServer: !process.env.CI,
+    command: 'npm run dev -- --host 127.0.0.1 --port 5184 --strictPort',
+    url: 'http://127.0.0.1:5184',
+    reuseExistingServer: false,
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },

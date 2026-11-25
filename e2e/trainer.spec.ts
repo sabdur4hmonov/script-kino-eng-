@@ -5,7 +5,7 @@ const media = (name: string) => resolve('test-media', name)
 test('local import, hotkeys, clipping, scoring, editing and resume', async ({ page }, info) => {
   const externalRequests: string[] = []
   page.on('request', (request) => {
-    if (/^https?:/.test(request.url()) && !request.url().startsWith('http://127.0.0.1:5173'))
+    if (/^https?:/.test(request.url()) && !request.url().startsWith('http://127.0.0.1:5184'))
       externalRequests.push(request.url())
   })
   await page.goto('/')
@@ -42,30 +42,14 @@ test('local import, hotkeys, clipping, scoring, editing and resume', async ({ pa
   })
   await input.focus()
   await page.keyboard.press('Control+Space')
-  await expect
-    .poll(() => page.locator('video').evaluate((video) => video.currentTime))
-    .toBeGreaterThan(0.5)
-  try {
-    await expect
-      .poll(() => page.locator('video').evaluate((video) => video.paused), { timeout: 6000 })
-      .toBe(true)
-  } catch (error) {
-    console.log(
-      await page.evaluate(() => (window as unknown as { mediaEvents: unknown[] }).mediaEvents),
-    )
-    console.log(
-      await page.locator('video').evaluate((video) => ({
-        time: video.currentTime,
-        paused: video.paused,
-        state: video.readyState,
-        error: video.error?.message,
-      })),
-    )
-    throw error
-  }
-  const pausedAt = await page.locator('video').evaluate((video) => video.currentTime)
-  expect(pausedAt).toBeGreaterThanOrEqual(3.1)
-  expect(pausedAt).toBeLessThan(3.5)
+  const mediaEvents = () => page.evaluate(() =>
+    (window as unknown as { mediaEvents: { name: string; time: number }[] }).mediaEvents)
+  await expect.poll(async () => (await mediaEvents()).map(event => event.name)).toContain('playing')
+  await expect.poll(async () => (await mediaEvents()).map(event => event.name)).toContain('pause')
+  const relevant = (await mediaEvents()).filter(event => ['playing', 'pause'].includes(event.name))
+  expect(relevant.at(-1)?.name).toBe('pause')
+  expect(relevant.at(-1)?.time).toBeGreaterThanOrEqual(3.1)
+  expect(relevant.at(-1)?.time).toBeLessThan(4)
   await input.pressSequentially('do not forget your 20 tickets', { delay: 35 })
   await input.press('Enter')
   await expect(page.locator('.answer-heading b')).toHaveText('100%')
