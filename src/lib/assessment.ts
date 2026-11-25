@@ -76,7 +76,7 @@ export function readyAlternative(cue: Cue, ready: Cue[], normalize: (text: strin
   return normalize(text).join(' ') === normalize(cue.text).join(' ') ? undefined : text
 }
 
-export function markSpelling(diff: DiffWord[], distance: (a: string, b: string) => number) {
+export function markSpelling(diff: DiffWord[], distance: (a: string, b: string) => number, names = new Set<number>(), vocabulary?: ReadonlySet<string>) {
   const graded: DiffWord[] = []
   for (let i = 0; i < diff.length;) {
     if (diff[i].kind !== 'wrong' && diff[i].kind !== 'missing') {
@@ -93,10 +93,12 @@ export function markSpelling(diff: DiffWord[], distance: (a: string, b: string) 
     for (let j = 0; j < Math.min(missing.length, typed.length); j++) {
       const a = missing[j].text,
         b = typed[j].text
-      const limit = a.length >= 7 ? 2 : 1
+      const name = names.has(missing[j].expected ?? -1)
+      const limit = name || a.length >= 7 ? 2 : 1
       if (
         /^[a-z]{2,}$/.test(a) &&
         /^[a-z]{2,}$/.test(b) &&
+        (name || !vocabulary?.has(b)) &&
         Math.abs(a.length - b.length) <= limit &&
         distance(a, b) <= limit
       ) {

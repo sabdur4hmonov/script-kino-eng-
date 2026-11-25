@@ -95,7 +95,7 @@ test('practices from the first audio window, filters noise, corrects scores and 
   await expect(page.locator('.line-count')).toContainText('2 / 2')
   await input.fill('I saw Rachell yesterday')
   await page.getByRole('button', { name: 'Tekshirish', exact: true }).click()
-  await expect(page.locator('.answer-heading b')).toHaveText('100%')
+  await expect(page.locator('.answer-heading b')).toHaveText('88%')
   await expect(page.getByText('Shu brauzerda saqlandi', { exact: true })).toBeVisible()
   await page.reload()
   await page.getByLabel('Video tanlang', { exact: true }).setInputFiles(media)

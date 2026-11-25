@@ -175,12 +175,7 @@ export function checkAnswer(expected: string, typed: string, words?: WhisperChun
     if (items.length) sentenceStart = /[.!?][”"')]*$/.test(word)
     cursor += items.length
   }
-  const nameMatches = (i: number, j: number) =>
-    names.has(i) &&
-    /^[a-z]+$/.test(b[j]) &&
-    Math.abs(a[i].length - b[j].length) <= 2 &&
-    editDistance(a[i], b[j]) <= 2
-  const matches = (i: number, j: number) => a[i] === b[j] || nameMatches(i, j)
+  const matches = (i: number, j: number) => a[i] === b[j]
   const table = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1))
   for (let i = a.length - 1; i >= 0; i--)
     for (let j = b.length - 1; j >= 0; j--)
@@ -218,7 +213,7 @@ export function checkAnswer(expected: string, typed: string, words?: WhisperChun
       index += count
     }
   }
-  const graded = markSpelling(forgiveDoubtful(diff, doubtful), editDistance)
+  const graded = markSpelling(forgiveDoubtful(diff, doubtful), editDistance, names)
   const spelling = graded.filter((word) => word.kind === 'spelling')
   correct += spelling.length / 2
   chars += spelling.reduce((sum, word) => sum + (credits[word.typed ?? -1]?.chars ?? 0) / 2, 0)
@@ -239,6 +234,6 @@ export function checkAnswer(expected: string, typed: string, words?: WhisperChun
     mistakes: graded
       .filter((word) => word.kind === 'missing' && !names.has(word.expected ?? -1))
       .map((word) => word.text),
-    spelling: spelling.filter((word) => !names.has(word.expected ?? -1)).map((word) => word.text),
+    spelling: spelling.map((word) => word.text),
   }
 }
