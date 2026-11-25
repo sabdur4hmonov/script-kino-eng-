@@ -6,7 +6,7 @@ test('landing fetches under 250 KB of JavaScript before any media selection', as
   const scripts = new Set<string>()
   page.on('request', request => {
     const url = new URL(request.url())
-    if (url.hostname === '127.0.0.1' && url.pathname.startsWith('/assets/') && url.pathname.endsWith('.js'))
+    if (url.hostname === '127.0.0.1' && url.pathname.endsWith('.js'))
       scripts.add(url.pathname)
   })
   await page.goto('/')

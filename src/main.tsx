@@ -8,7 +8,7 @@ import { Landing } from './Landing'
 import { uz as t } from './i18n/uz'
 import './App.css'
 import { PracticeBoundary } from './ErrorReporting'
-import { loadAnalytics } from './lib/analytics'
+import { CF_ANALYTICS_TOKEN } from './config'
 import { installErrorReporting } from './lib/diagnostics'
 
 const Studio = lazy(() => import('./App'))
@@ -35,7 +35,9 @@ function Kinotingla() {
 }
 
 installErrorReporting()
-loadAnalytics()
+if (import.meta.env.PROD && CF_ANALYTICS_TOKEN) {
+  void import('./lib/analytics').then(({ loadAnalytics }) => loadAnalytics())
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
