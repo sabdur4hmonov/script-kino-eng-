@@ -9,7 +9,7 @@ import { MEDIA_EXTENSIONS, mediaLink } from './lib/media-input'
 
 const SavedMovies = lazy(() => import('./SavedMovies').then(module => ({ default: module.SavedMovies })))
 
-export function Landing({ onSelect }: { onSelect: (media: File | URL) => void }) {
+export function Landing({ onSelect, onDemo, demoLoading }: { onSelect: (media: File | URL) => void; onDemo: () => Promise<void>; demoLoading: boolean }) {
   const [help, setHelp] = useState(false)
   const [savedMoviesOpen, setSavedMoviesOpen] = useState(false)
   const [link, setLink] = useState('')
@@ -93,6 +93,10 @@ export function Landing({ onSelect }: { onSelect: (media: File | URL) => void })
                 <Icon name="upload" size={18} />
                 {t.chooseVideo}
                 <Icon name="arrow" size={16} />
+              </button>
+              <button type="button" className="button" disabled={demoLoading}
+                onClick={() => void onDemo().catch(() => setError(t.demoError))}>
+                {demoLoading ? t.demoLoading : t.tryDemo}
               </button>
               <div className="hero-chips">
                 {t.heroChips.map((chip) => (

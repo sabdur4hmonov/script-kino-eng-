@@ -41,7 +41,9 @@ const freshSession = (key: string, mediaName?: string, mediaSize?: number): Sess
 const initialDevice = (): Device =>
   navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches ? 'phone' : 'desktop'
 
-export default function App({ initialMedia }: { initialMedia: File | URL }) {
+const demoKey = 'demo:tears-of-steel:1'
+
+export default function App({ initialMedia, demoSubtitles }: { initialMedia: File | URL; demoSubtitles?: string }) {
   const [helpTopic, setHelpTopic] = useState<HelpTopic | null>(null)
   const helpTrigger = useRef<HTMLButtonElement>(null)
   function openHelp(trigger: HTMLButtonElement, topic: HelpTopic = 'subtitles') {
@@ -268,9 +270,10 @@ export default function App({ initialMedia }: { initialMedia: File | URL }) {
     setNotice('')
     setStorageError(false)
     try {
+      const demo = selected === initialMedia && demoSubtitles
       const meta = remote
         ? await probeMedia(selected, controller.signal)
-        : { name: selected.name, size: selected.size, key: await fingerprint(selected) }
+        : { name: selected.name, size: selected.size, key: demo ? demoKey : await fingerprint(selected) }
       if (run !== generation.current) return
       let restored: Session | undefined
       try {
@@ -279,7 +282,14 @@ export default function App({ initialMedia }: { initialMedia: File | URL }) {
         if (run === generation.current) setStorageError(true)
       }
       if (run !== generation.current) return
-      if (!remote) setSession({ ...(restored ?? freshSession(meta.key)), mediaName: meta.name, mediaSize: meta.size })
+      if (!remote) {
+        const next = restored ?? freshSession(meta.key)
+        if (demo && !restored) {
+          next.source = t.demoSource
+          next.cues = parseSubtitles(demo)
+        }
+        setSession({ ...next, mediaName: meta.name, mediaSize: meta.size })
+      }
       try {
         const info = await scanMedia(selected, meta.size, controller.signal)
         if (run !== generation.current) {
@@ -847,6 +857,12 @@ export default function App({ initialMedia }: { initialMedia: File | URL }) {
         </div>
       </header>
       <PracticeArea>
+        {session?.fingerprint === demoKey && (
+          <p className="notice">
+            <a className="help-link" href="https://mango.blender.org/download/" target="_blank" rel="noopener noreferrer">{t.demoCredit}</a>
+            {' · '}<a className="help-link" href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">{t.demoLicense}</a>
+          </p>
+        )}
         <nav className="steps" aria-label={t.progress}>
           {[t.stepVideo, t.stepSubtitles, t.stepPractice].map((label, i) => (
             <span
