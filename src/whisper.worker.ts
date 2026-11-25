@@ -7,12 +7,11 @@ self.addEventListener('message', (event: MessageEvent<WhisperRequest>) => {
   const send = (message: WhisperReply) => self.postMessage(message)
   queue = queue.then(async () => {
     try {
-      send({ id, type: 'phase', phase: 'load' })
       const sizes = { tiny: 80e6, base: 150e6, small: 500e6 }
       const result = await transcribePcm(
         pcm, model, webgpu ? 'webgpu' : 'wasm',
         bytes => send({ id, type: 'progress', bytes, percent: Math.min(100, 100 * bytes / sizes[model]) }),
-        () => send({ id, type: 'phase', phase: 'inference' }),
+        phase => send({ id, type: 'phase', phase }),
       )
       send({ id, type: 'result', ...result })
     } catch {

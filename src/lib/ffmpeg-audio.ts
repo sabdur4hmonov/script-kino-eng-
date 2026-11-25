@@ -25,12 +25,15 @@ export function fallbackAudio(file: File, lifetime: AbortSignal) {
   lifetime.addEventListener('abort', stop, { once: true })
   let ready: Promise<void> | undefined
   let queue = Promise.resolve<unknown>(undefined)
-  async function withDeadline<T>(work: () => Promise<T>, ms: number) {
+  async function withDeadline<T>(work: (signal: AbortSignal) => Promise<T>, ms: number) {
+    const controller = new AbortController()
+    const signal = AbortSignal.any([lifetime, controller.signal])
     let timer: ReturnType<typeof setTimeout> | undefined
     try {
-      return await Promise.race([work(), new Promise<never>((_, reject) => {
+      return await Promise.race([work(signal), new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
           reject(new Error('FFmpeg worker failed'))
+          controller.abort()
           stop()
           ready = undefined
         }, ms)
@@ -39,14 +42,14 @@ export function fallbackAudio(file: File, lifetime: AbortSignal) {
       clearTimeout(timer)
     }
   }
-  async function mount() {
-    lifetime.throwIfAborted()
-    const [js, wasm] = await Promise.all([verifiedCore('js', lifetime), verifiedCore('wasm', lifetime)])
-    lifetime.throwIfAborted()
+  async function mount(signal: AbortSignal) {
+    signal.throwIfAborted()
+    const [js, wasm] = await Promise.all([verifiedCore('js', signal), verifiedCore('wasm', signal)])
+    signal.throwIfAborted()
     const module = URL.createObjectURL(new Blob([js], { type: 'text/javascript' }))
     const binary = URL.createObjectURL(new Blob([wasm], { type: 'application/wasm' }))
     try {
-      await ffmpeg.load({ coreURL: module, wasmURL: binary })
+      await ffmpeg.load({ coreURL: module, wasmURL: binary }, { signal })
     } finally {
       URL.revokeObjectURL(module)
       URL.revokeObjectURL(binary)
