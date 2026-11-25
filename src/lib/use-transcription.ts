@@ -37,6 +37,7 @@ export function useTranscription({
 }) {
   const [corpus, setCorpus] = useState<Corpus>()
   const [bytes, setBytes] = useState(0)
+  const [usedWasm, setUsedWasm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const [storageFailed, setStorageFailed] = useState(false)
@@ -61,6 +62,7 @@ export function useTranscription({
     corpusRef.current = undefined
     setCorpus(undefined)
     setBytes(0)
+    setUsedWasm(false)
     setBusy(false)
     setFailed(false)
     setStorageFailed(false)
@@ -151,7 +153,8 @@ export function useTranscription({
           ? await worker.run(piece, model, webgpu, signal, setBytes)
           : { chunks: [], wordTimestamps: true }
       signal.throwIfAborted()
-      const part: TranscriptWindow = { start: range.start, end, ...result, model }
+      if ('fallback' in result && result.fallback) setUsedWasm(true)
+      const part: TranscriptWindow = { start: range.start, end, ...result, model: ('model' in result && result.model) || model }
       const base = corpusRef.current ?? active
       const updated = {
         ...base,
@@ -181,6 +184,7 @@ export function useTranscription({
     done,
     bytes,
     busy,
+    usedWasm,
     failed,
     storageFailed,
     prioritize,

@@ -214,6 +214,7 @@ export const uz = {
   audioLabel: 'Ovoz fayli',
   readySubtitles: 'Tayyor subtitr — tezroq',
   aiSource: 'Whisper · avtomatik',
+  aiWasmFallback: 'WebGPU ishlamadi. Tiny modeli WASM orqali ishlayapti.',
   aiPreparing: 'Ovoz tayyorlanmoqda…',
   aiLoading: 'Model yuklanmoqda…',
   aiProgress: 'tayyor',

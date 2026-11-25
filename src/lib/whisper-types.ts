@@ -11,7 +11,7 @@ export type WhisperChunk = {
 export type WhisperRequest = { id: number; pcm: Float32Array; model: WhisperModel; webgpu: boolean }
 export type WhisperReply =
   | { id: number; type: 'progress'; bytes: number }
-  | { id: number; type: 'result'; chunks: WhisperChunk[]; wordTimestamps: boolean }
+  | { id: number; type: 'result'; chunks: WhisperChunk[]; wordTimestamps: boolean; model?: WhisperModel; fallback?: boolean }
   | { id: number; type: 'error' }
 
 export function defaultModel(webgpu: boolean): WhisperModel {

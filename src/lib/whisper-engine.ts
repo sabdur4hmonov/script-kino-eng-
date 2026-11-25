@@ -44,19 +44,15 @@ async function load(model: WhisperModel, device: Backend, report: (bytes: number
   return recognizer
 }
 
-export async function transcribePcm(
+async function recognize(
   pcm: Float32Array,
   model: WhisperModel,
   device: Backend,
-  report: (bytes: number) => void = () => {},
+  report: (bytes: number) => void,
+  ready: () => void,
 ) {
-  let recognizer: AutomaticSpeechRecognitionPipeline
-  try {
-    recognizer = await load(model, device, report)
-  } catch (error) {
-    if (device !== 'webgpu') throw error
-    recognizer = await load(model, 'wasm', report)
-  }
+  const recognizer = await load(model, device, report)
+  ready()
   const duration = pcm.length / sampleRate
   // Capture logits before Whisper masks timestamp/silence tokens. The streamer
   // supplies the actual selected token, including when it is a timestamp.
@@ -145,5 +141,21 @@ export async function transcribePcm(
       },
     ]
   })
-  return { chunks, wordTimestamps }
+  return { chunks, wordTimestamps, model }
+}
+
+const wasmOnly = new Set<WhisperModel>()
+
+export async function transcribePcm(
+  pcm: Float32Array, model: WhisperModel, device: Backend,
+  report: (bytes: number) => void = () => {},
+  ready: () => void = () => {},
+) {
+  if (device !== 'webgpu') return recognize(pcm, model, device, report, ready)
+  if (!wasmOnly.has(model)) {
+    try { return await recognize(pcm, model, device, report, ready) }
+    catch { wasmOnly.add(model) }
+  }
+  const fallback = await recognize(pcm, 'tiny', 'wasm', report, ready)
+  return { ...fallback, fallback: true }
 }

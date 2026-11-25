@@ -15,7 +15,6 @@ import { parseSubtitles, timeLabel, durationLabel, cleanText } from './lib/subti
 import { checkAnswer, loadSpellingVocabulary, normalize } from './lib/checking'
 import { attemptResult, readyAlternative } from './lib/assessment'
 import { doubtfulThreshold, sentences } from './lib/transcript'
-import { WhisperClient } from './lib/whisper-client'
 import { fingerprint, loadSession, saveSession } from './lib/storage'
 import { scanMedia } from './lib/media'
 import { applyTranscript, useTranscription } from './lib/use-transcription'
@@ -119,8 +118,20 @@ export default function App() {
   const [session, setSession] = useState<Session>()
   const [scan, setScan] = useState<MediaScan>()
   const [trackId, setTrackId] = useState('')
-  const webgpu = 'gpu' in navigator
-  const [model, setModel] = useState<WhisperModel>(() => defaultModel(webgpu))
+  const [webgpu, setWebgpu] = useState(false)
+  const [model, setModel] = useState<WhisperModel>(() => defaultModel(false))
+  const modelChanged = useRef(false)
+  useEffect(() => {
+    let active = true
+    const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu
+    if (gpu) void gpu.requestAdapter().then(adapter => {
+      if (active && adapter) {
+        setWebgpu(true)
+        if (!modelChanged.current) setModel(defaultModel(true))
+      }
+    }).catch(() => {})
+    return () => { active = false }
+  }, [])
   const [includeShort, setIncludeShort] = useState(false)
   const [aiRetry, setAiRetry] = useState(0)
   const [waiting, setWaiting] = useState(false)
@@ -715,10 +726,10 @@ export default function App() {
   }
 
   async function refineCue() {
-    if (!cue || !ai.decode.current || !ai.contextRef.current || !cue.model || cue.model === 'small')
+    if (!cue || !ai.decode.current || !ai.contextRef.current || !ai.client.current || !cue.model || cue.model === 'small')
       return
     const { signal } = ai.contextRef.current
-    const worker = new WhisperClient()
+    const worker = ai.client.current
     const bigger: WhisperModel = cue.model === 'tiny' ? 'base' : 'small'
     const start = Math.max(0, cue.start - 0.25)
     const end = Math.min(cue.end + 0.25, start + 30)
@@ -726,11 +737,12 @@ export default function App() {
     try {
       const pcm = await ai.decode.current(start, end, signal)
       const output = await worker.run(pcm, bigger, webgpu, signal, () => {})
-      const lines = sentences({ ...output, start, end, model: bigger }, true)
+      const refinedModel = output.model ?? bigger
+      const lines = sentences({ ...output, start, end, model: refinedModel }, true)
       if (!lines.length) throw new Error('No revised sentence')
       const replacement = {
         ...cue,
-        model: bigger,
+        model: refinedModel,
         text: lines.map((line) => line.text).join(' '),
         words: lines.flatMap((line) => line.words ?? []),
       }
@@ -759,7 +771,6 @@ export default function App() {
     } catch {
       if (!signal.aborted) setNotice(t.refineFailed)
     } finally {
-      worker.dispose()
       setRefining(false)
     }
   }
@@ -1478,6 +1489,7 @@ export default function App() {
               {file && auto && scan?.audio && (
                 <div className="ai-status">
                   <strong>{t.aiSource}</strong>
+                  {ai.usedWasm && <span role="status">{t.aiWasmFallback}</span>}
                   {converter && <span>{t.audioFallback}</span>}
                   {ai.corpus && (
                     <span>
@@ -1538,7 +1550,7 @@ export default function App() {
                       {t.aiModel}
                       <select
                         value={model}
-                        onChange={(event) => setModel(event.target.value as WhisperModel)}
+                        onChange={(event) => { modelChanged.current = true; setModel(event.target.value as WhisperModel) }}
                       >
                         {whisperModels.map((value) => (
                           <option key={value} value={value}>

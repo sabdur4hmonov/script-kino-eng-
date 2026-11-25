@@ -6,7 +6,15 @@ export class WhisperClient {
   private requestId = 0
   private persistenceRequested = false
 
-  async run(
+  private queue: Promise<unknown> = Promise.resolve()
+
+  run(...args: Parameters<WhisperClient['request']>) {
+    const job = this.queue.then(() => this.request(...args))
+    this.queue = job.catch(() => {})
+    return job
+  }
+
+  private async request(
     pcm: Float32Array,
     model: WhisperModel,
     webgpu: boolean,
