@@ -93,6 +93,8 @@ export const uz = {
   wrong: 'Xato',
   missing: 'Tushib qolgan',
   speakHint: 'Talaffuz yoki tarjima uchun so‘zni bosing.',
+  localVoiceUnavailable: 'Mos mahalliy inglizcha ovoz topilmadi.',
+  onlineVoice: 'Onlayn ovozdan foydalanish (so‘z brauzer ovoz xizmatiga yuborilishi mumkin)',
   speechUnavailable: 'Bu brauzerda talaffuz funksiyasi mavjud emas.',
   edit: 'Matnni tahrirlash',
   saveEdit: 'Saqlash',

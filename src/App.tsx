@@ -3,6 +3,7 @@ import type { ChangeEvent, KeyboardEvent } from 'react'
 import { uz as t } from './i18n/uz'
 import { HelpDialog } from './HelpDialog'
 import type { HelpTopic } from './HelpDialog'
+import { usePronunciation } from './lib/use-pronunciation'
 import { WordActions } from './WordActions'
 import { ThemeToggle } from './ThemeToggle'
 import { PracticeArea } from './ErrorReporting'
@@ -159,6 +160,7 @@ export default function App() {
   const draftTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const pasted = useRef(false)
   useVisualViewport()
+  const pronunciation = usePronunciation()
 
   const cue = session?.cues[session.index]
   const cueText = cue ? (session?.edits[cue.id] ?? cue.text) : ''
@@ -637,19 +639,6 @@ export default function App() {
       document.removeEventListener('visibilitychange', pauseClock)
     }
   }, [helpTopic, replay, stopClip])
-  function speak(word: string) {
-    if (!('speechSynthesis' in window)) {
-      setNotice(t.speechUnavailable)
-      return
-    }
-    const utterance = new SpeechSynthesisUtterance(word.replace(/[^a-zA-Z’'-]/g, ''))
-    utterance.lang = 'en-US'
-    utterance.rate = 0.85
-    const voice = speechSynthesis.getVoices().find((item) => item.lang === 'en-US')
-    if (voice) utterance.voice = voice
-    speechSynthesis.cancel()
-    speechSynthesis.speak(utterance)
-  }
   function correctCue(text: string | undefined, undo = false) {
     if (!cue || !session) return
     if (text !== undefined && !cleanText(text)) return
@@ -1257,7 +1246,7 @@ export default function App() {
                           <WordActions
                             key={i}
                             word={word}
-                            speak={speak}
+                            pronunciation={pronunciation}
                             doubtful={(cueWords?.[i]?.confidence ?? 1) < doubtfulThreshold}
                           />
                         ))}
@@ -1691,7 +1680,7 @@ export default function App() {
               {mistakes.length ? (
                 <div className="mistake-words" lang="en">
                   {mistakes.map(([word, count]) => (
-                    <WordActions key={word} word={word} count={count} speak={speak} />
+                    <WordActions key={word} word={word} count={count} pronunciation={pronunciation} />
                   ))}
                 </div>
               ) : (
@@ -1706,7 +1695,7 @@ export default function App() {
                     .sort((a, b) => b[1] - a[1])
                     .slice(0, 30)
                     .map(([word, count]) => (
-                      <WordActions key={word} word={word} count={count} speak={speak} />
+                      <WordActions key={word} word={word} count={count} pronunciation={pronunciation} />
                     ))}
                 </div>
               </section>

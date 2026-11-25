@@ -1,16 +1,17 @@
 import { useId, useRef } from 'react'
+import type { usePronunciation } from './lib/use-pronunciation'
 import { uz as t } from './i18n/uz'
 
 export function WordActions({
   word,
   count,
   doubtful,
-  speak,
+  pronunciation,
 }: {
   word: string
   count?: number
   doubtful?: boolean
-  speak: (word: string) => void
+  pronunciation: ReturnType<typeof usePronunciation>
 }) {
   const id = useId()
   const panel = useRef<HTMLSpanElement>(null)
@@ -48,7 +49,7 @@ export function WordActions({
         lang="uz"
         aria-label={t.wordActions}
       >
-        <button type="button" onClick={() => speak(word)}>
+        <button type="button" disabled={!pronunciation.voice} onClick={() => pronunciation.speak(word)}>
           {t.pronunciation}
         </button>
         <a
@@ -62,6 +63,11 @@ export function WordActions({
         >
           {t.translation}
         </a>
+        {!pronunciation.voice && <small>{t.localVoiceUnavailable}</small>}
+        <label className="voice-choice">
+          <input type="checkbox" checked={pronunciation.online} onChange={(event) => pronunciation.setOnline(event.target.checked)} />
+          {t.onlineVoice}
+        </label>
       </span>
     </span>
   )

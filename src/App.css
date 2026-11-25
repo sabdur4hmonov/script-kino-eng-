@@ -1629,3 +1629,6 @@ footer {
     order: 6;
   }
 }
+
+.word-popover:popover-open { flex-wrap: wrap; max-width: min(260px, calc(100vw - 16px)); }
+.word-popover .voice-choice, .word-popover small { flex-basis: 100%; font-size: 12px; }

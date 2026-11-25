@@ -12,9 +12,12 @@ test('unsupported audio has an Uzbek warning; revealed answers are unscored and 
         decodingInfo: async () => ({ supported: false, smooth: false, powerEfficient: false }),
       },
     })
+    Object.defineProperty(window.speechSynthesis, 'getVoices', { value: () => [{ lang: 'en-US', localService: false }, { lang: 'en-US', localService: true }] })
+    Object.defineProperty(SpeechSynthesisUtterance.prototype, 'voice', { configurable: true, writable: true })
     Object.defineProperty(window.speechSynthesis, 'speak', {
       configurable: true,
       value: (utterance: SpeechSynthesisUtterance) => {
+        if (!utterance.voice?.localService) throw new Error('Expected a local voice')
         ;(window as unknown as { spoken: { text: string; lang: string } }).spoken = {
           text: utterance.text,
           lang: utterance.lang,
