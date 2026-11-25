@@ -28,12 +28,14 @@ export function useVisualViewport() {
     window.addEventListener('resize', update)
     window.addEventListener('touchmove', rememberScroll, { passive: true })
     window.addEventListener('wheel', rememberScroll, { passive: true })
+    window.addEventListener('scroll', rememberScroll, { passive: true })
     return () => {
       cancelAnimationFrame(frame)
       viewport?.removeEventListener('resize', update)
       window.removeEventListener('resize', update)
       window.removeEventListener('touchmove', rememberScroll)
       window.removeEventListener('wheel', rememberScroll)
+      window.removeEventListener('scroll', rememberScroll)
     }
   }, [])
 }

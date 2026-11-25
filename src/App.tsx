@@ -1266,7 +1266,7 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
                     </div>
                   )}
                   <p className="sr-only" role="status">
-                    {answerVisible && result?.accuracy != null ? t.accuracy + ' ' + result.accuracy + t.percent : ''}
+                    {result?.accuracy != null ? t.accuracy + ' ' + result.accuracy + t.percent : ''}
                   </p>
                   {answerVisible && (
                     <div className="answer-panel">
