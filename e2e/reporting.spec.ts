@@ -66,6 +66,7 @@ test('the error boundary keeps the theme switch available and can retry', async 
     }
   })
   await page.goto('/')
+  await page.getByLabel(t.chooseVideo, { exact: true }).setInputFiles('test-media/sample.mp4')
   await expect(page.getByText(t.unexpectedError)).toBeVisible()
   const theme = page.getByRole('button', { name: t.themeToggle })
   const originalTheme = await theme.getAttribute('aria-pressed')
