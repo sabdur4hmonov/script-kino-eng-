@@ -414,7 +414,7 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
   const syncFallback = useCallback((resume = false) => {
     const player = video.current
     const audio = fallbackPlayer.current
-    if (!player || !audio) return
+    if (!player || !audio || player.seeking) return
     audio.playbackRate = player.playbackRate
     const time = Math.max(0, player.currentTime - fallbackStart.current)
     if (Number.isFinite(audio.duration) && Math.abs(audio.currentTime - time) > 0.15)
@@ -491,7 +491,10 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
         preparingFallback.current = true
         player.pause()
         try {
-          if (await prepareFallback(start, end, player.playbackRate)) await player.play()
+          if (await prepareFallback(start, end, player.playbackRate)) {
+            clipEnd.current = end
+            await player.play()
+          }
         } catch {
           setError(t.playError)
           stopClip()
@@ -885,6 +888,9 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
         {error && (
           <div className="notice error" role="alert">
             {error}
+            {converter && error === t.playError && (
+              <button type="button" className="text-button" onClick={() => { setError(''); void replay() }}>{t.aiRetry}</button>
+            )}
             <button onClick={() => setError('')} aria-label={t.close}>
               ×
             </button>

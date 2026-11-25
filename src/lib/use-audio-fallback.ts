@@ -10,7 +10,7 @@ export function useAudioFallback(scan?: MediaScan) {
     const controller = new AbortController()
     let converter: ReturnType<typeof fallbackAudio> | undefined
     void (async () => {
-      if (await scan.audio!.canDecode().catch(() => false)) return
+      if (!scan.audioWarning && await scan.audio!.canDecode().catch(() => false)) return
       const { fallbackAudio } = await import('./ffmpeg-audio')
       if (controller.signal.aborted) return
       converter = fallbackAudio(file, controller.signal)
