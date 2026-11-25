@@ -12,6 +12,20 @@ export function fallbackAudio(file: File, lifetime: AbortSignal) {
   lifetime.addEventListener('abort', stop, { once: true })
   let ready: Promise<void> | undefined
   let queue = Promise.resolve<unknown>(undefined)
+  async function withDeadline<T>(work: () => Promise<T>, ms: number) {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      return await Promise.race([work(), new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error('FFmpeg worker failed'))
+          stop()
+          ready = undefined
+        }, ms)
+      })])
+    } finally {
+      clearTimeout(timer)
+    }
+  }
   async function mount() {
     lifetime.throwIfAborted()
     const response = await fetch(core + '.js', { signal: lifetime, credentials: 'omit' })
@@ -31,7 +45,11 @@ export function fallbackAudio(file: File, lifetime: AbortSignal) {
     const job = queue.then(async () => {
       lifetime.throwIfAborted()
       signal.throwIfAborted()
-      await (ready ??= mount())
+      await (ready ??= withDeadline(mount, 120_000).catch(error => {
+        stop()
+        ready = undefined
+        throw error
+      }))
       signal.throwIfAborted()
       const output = format === 'opus' ? '/clip.ogg' : '/clip.pcm'
       const options =
@@ -39,7 +57,7 @@ export function fallbackAudio(file: File, lifetime: AbortSignal) {
           ? ['-c:a', 'libopus', '-b:a', '64k', '-f', 'ogg']
           : ['-ar', String(sampleRate), '-ac', '1', '-c:a', 'pcm_f32le', '-f', 'f32le']
       try {
-        const status = await ffmpeg.exec(
+        const status = await withDeadline(() => ffmpeg.exec(
           [
             '-ss',
             String(start),
@@ -53,8 +71,8 @@ export function fallbackAudio(file: File, lifetime: AbortSignal) {
             ...options,
             output,
           ],
-          120_000,
-        )
+          110_000,
+        ), 120_000)
         lifetime.throwIfAborted()
         signal.throwIfAborted()
         if (status !== 0) throw new Error('FFmpeg could not decode this clip')

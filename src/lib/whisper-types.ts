@@ -10,7 +10,8 @@ export type WhisperChunk = {
 }
 export type WhisperRequest = { id: number; pcm: Float32Array; model: WhisperModel; webgpu: boolean }
 export type WhisperReply =
-  | { id: number; type: 'progress'; bytes: number }
+  | { id: number; type: 'progress'; bytes: number; percent: number }
+  | { id: number; type: 'phase'; phase: 'load' | 'inference' }
   | { id: number; type: 'result'; chunks: WhisperChunk[]; wordTimestamps: boolean; model?: WhisperModel; fallback?: boolean }
   | { id: number; type: 'error' }
 
