@@ -1848,7 +1848,7 @@ export default function App({ initialMedia }: { initialMedia: File | URL }) {
         >
           {t.feedback}
         </a>
-      </footer>
+      <a className="help-link" href="/THIRD_PARTY_NOTICES.html">{t.licenses}</a></footer>
       <HelpDialog
         topic={helpTopic}
         onClose={() => {

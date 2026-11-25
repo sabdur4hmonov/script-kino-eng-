@@ -136,6 +136,7 @@ export const uz = {
   subtitleList: 'Jumlalar ro‘yxati',
   jump: 'Shu jumlaga o‘tish',
   footer: 'Kichik mashqlar. Katta o‘zgarishlar.',
+  licenses: 'Uchinchi tomon litsenziyalari',
   footerNote: 'Hisobsiz · Obunasiz · Shaxsiy',
   chooseFirst: 'Avval video tanlang',
   replaceHint: 'Yangi subtitr tanlasangiz, joriy mashq jarayoni qaytadan boshlanadi.',

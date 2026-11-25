@@ -179,7 +179,7 @@ export function Landing({ onSelect }: { onSelect: (media: File | URL) => void })
       <footer>
         <span>{t.footer}</span><span>{t.footerNote}</span>
         <a className="help-link feedback-link" href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">{t.feedback}</a>
-      </footer>
+      <a className="help-link" href="/THIRD_PARTY_NOTICES.html">{t.licenses}</a></footer>
       <HelpDialog topic={help ? 'subtitles' : null} onClose={() => { setHelp(false); helpTrigger.current?.focus() }} />
     </div>
   )

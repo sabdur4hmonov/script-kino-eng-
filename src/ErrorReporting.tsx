@@ -62,7 +62,7 @@ export class PracticeBoundary extends Component<{ children: ReactNode; shell?: b
           <div className="header-actions"><ThemeToggle /></div>
         </header>
         <main>{report}</main>
-        <footer><span>{t.footer}</span><a className="help-link" href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">{t.feedback}</a></footer>
+        <footer><span>{t.footer}</span><a className="help-link" href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">{t.feedback}</a><a className="help-link" href="/THIRD_PARTY_NOTICES.html">{t.licenses}</a></footer>
       </div>
     )
   }
