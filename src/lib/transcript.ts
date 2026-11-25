@@ -33,8 +33,12 @@ function noise(text: string) {
 }
 
 export function sentences(window: TranscriptWindow, includeShort: boolean): Cue[] {
+  return transcriptSentences([window], includeShort)
+}
+
+export function transcriptSentences(windows: TranscriptWindow[], includeShort: boolean): Cue[] {
   const cues: Cue[] = []
-  let words: WhisperChunk[] = []
+  let words: (WhisperChunk & { window: TranscriptWindow; relativeStart: number })[] = []
   const flush = () => {
     const text = words
       .map((word) => word.text)
@@ -49,38 +53,39 @@ export function sentences(window: TranscriptWindow, includeShort: boolean): Cue[
     ) {
       const first = words[0]
       const last = words.at(-1)!
-      const start = window.start + first.start
-      const end = window.start + last.end
+      const start = first.start
+      const end = last.end
       if (end > start)
         cues.push({
-          id: `ai-${window.start}-${first.start}`,
+          id: `ai-${first.window.start}-${first.relativeStart}`,
           start,
           end,
           text,
-          words: words.map((word) => ({
-            ...word,
-            start: window.start + word.start,
-            end: window.start + word.end,
-          })),
-          model: window.model,
+          words: words.map(({ text, start, end, confidence, noSpeech }) => ({ text, start, end, confidence, noSpeech })),
+          model: first.window.model,
         })
     }
     words = []
   }
-  for (const chunk of window.chunks) {
-    if (!Number.isFinite(chunk.start) || !Number.isFinite(chunk.end) || chunk.end <= chunk.start)
-      continue
-    if ((chunk.noSpeech ?? 0) >= 0.65 || (chunk.confidence ?? 1) < 0.12 || noise(chunk.text)) {
-      flush()
-      continue
+  let end: number | undefined
+  for (const window of windows) {
+    if (end === undefined || Math.abs(window.start - end) > 0.001) flush()
+    for (const chunk of window.chunks) {
+      if (!Number.isFinite(chunk.start) || !Number.isFinite(chunk.end) || chunk.end <= chunk.start)
+        continue
+      if ((chunk.noSpeech ?? 0) >= 0.65 || (chunk.confidence ?? 1) < 0.12 || noise(chunk.text)) {
+        flush()
+        continue
+      }
+      const tokens = chunk.text.trim().split(/\s+/)
+      for (const text of tokens) {
+        const last = words.at(-1)
+        if ((last && window.start + chunk.start - last.end >= 0.8) || words.length === 20) flush()
+        words.push({ ...chunk, text, window, relativeStart: chunk.start, start: window.start + chunk.start, end: window.start + chunk.end })
+        if (/[.?!][”"']?$/.test(text)) flush()
+      }
     }
-    const tokens = chunk.text.trim().split(/\s+/)
-    for (const text of tokens) {
-      const last = words.at(-1)
-      if ((last && chunk.start - last.end >= 0.8) || words.length === 20) flush()
-      words.push({ ...chunk, text })
-      if (/[.?!][”"']?$/.test(text)) flush()
-    }
+    end = window.end
   }
   flush()
   return cues.filter(

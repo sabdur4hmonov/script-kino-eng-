@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { expect, test } from 'vitest'
 import { loadTranscript, saveTranscript } from '../src/lib/storage'
-import { coverage, nextWindow, sentences } from '../src/lib/transcript'
+import { coverage, nextWindow, sentences, transcriptSentences } from '../src/lib/transcript'
 import type { TranscriptWindow } from '../src/lib/transcript'
 import { quietCut } from '../src/lib/audio-window'
 
@@ -47,4 +47,20 @@ test('cuts at quiet audio near the end and keeps the full final window', () => {
   expect(quietCut(audio, false) / 16000).toBeGreaterThan(27)
   expect(quietCut(audio, false) / 16000).toBeLessThan(28)
   expect(quietCut(audio, true)).toBe(audio.length)
+})
+
+test('joins an unfinished fragment across adjacent windows before filtering short cues', () => {
+  const first = { ...window, chunks: [
+    { text: 'The', start: 29, end: 29.3 },
+    { text: 'train', start: 29.3, end: 30 },
+  ] }
+  const second = { ...window, start: 30, end: 60, chunks: [
+    { text: 'is', start: 0, end: 0.2 },
+    { text: 'arriving', start: 0.2, end: 0.5 },
+    { text: 'right', start: 0.5, end: 0.8 },
+    { text: 'now.', start: 0.8, end: 1.2 },
+  ] }
+  expect(transcriptSentences([first, second], false)).toMatchObject([
+    { text: 'The train is arriving right now.', start: 29, end: 31.2 },
+  ])
 })

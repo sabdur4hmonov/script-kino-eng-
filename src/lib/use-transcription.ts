@@ -3,7 +3,7 @@ import type { Cue, MediaScan, Session } from '../types'
 import { audioWindows, quietCut } from './audio-window'
 import type { DecodeWindow } from './audio-window'
 import { WhisperClient } from './whisper-client'
-import { coverage, nextWindow, sentences } from './transcript'
+import { coverage, nextWindow, transcriptSentences } from './transcript'
 import type { Corpus, TranscriptWindow } from './transcript'
 import { sampleRate } from './whisper-types'
 import type { WhisperModel } from './whisper-types'
@@ -120,7 +120,7 @@ export function useTranscription({
   useEffect(() => {
     if (!active) return
     callback.current(
-      active.windows.flatMap((window) => sentences(window, includeShort)),
+      transcriptSentences(active.windows, includeShort),
       done,
     )
   }, [active, includeShort, done])
