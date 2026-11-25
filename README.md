@@ -109,6 +109,8 @@ npm run test:production
 
 Unit/integration tests cover SRT/VTT sanitization, LCS/normalization, bounded reads from a simulated 2 GB source, cancellation, fingerprints, IndexedDB restore, and actual generated MKV SRT/ASS/AC3 and MP4 timed-text extraction. Browser tests run desktop and Pixel-sized layouts using installed Microsoft Edge, covering local file selection, clip end timing, hotkeys, checking, edits, sync, resume, embedded English preference, phone stat separation, overflow and absence of external requests. For another browser, change `channel` in `playwright.config.ts` (or install Playwright Chromium).
 
+Production checks serve the files in `dist/` with the rules in `_headers`. For the optional AC3 playback test, save the ESM `ffmpeg-core.js` and `ffmpeg-core.wasm` files from [jsDelivr @ffmpeg/core 0.12.9](https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.9/dist/esm/) to a directory, then set `KINOTINGLA_FFMPEG_FIXTURES` to that directory before running `npm run test:production`.
+
 Real 1–2 GB movies and a physical Android/iOS keyboard still merit a device check; simulated browser tests cannot prove every container/OS combination. Generated videos, screenshots, browser traces and build output stay ignored.
 
 ## Automatic transcription and evaluation
