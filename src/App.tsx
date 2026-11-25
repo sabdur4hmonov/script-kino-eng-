@@ -6,6 +6,7 @@ import type { HelpTopic } from './HelpDialog'
 import { useAudioFallback } from './lib/use-audio-fallback'
 import { usePronunciation } from './lib/use-pronunciation'
 import { WordActions } from './WordActions'
+import { SavedMovies } from './SavedMovies'
 import { ThemeToggle } from './ThemeToggle'
 import { PracticeArea } from './ErrorReporting'
 import { updateDiagnostics } from './lib/diagnostics'
@@ -15,7 +16,7 @@ import { parseSubtitles, timeLabel, durationLabel, cleanText } from './lib/subti
 import { checkAnswer, loadSpellingVocabulary, normalize } from './lib/checking'
 import { attemptResult, readyAlternative } from './lib/assessment'
 import { doubtfulThreshold, sentences } from './lib/transcript'
-import { fingerprint, loadSession, saveSession } from './lib/storage'
+import { fingerprint, loadSession, saveDraft, saveSession } from './lib/storage'
 import { scanMedia } from './lib/media'
 import { applyTranscript, useTranscription } from './lib/use-transcription'
 import { defaultModel, whisperModels } from './lib/whisper-types'
@@ -89,8 +90,10 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
   )
 }
 
-const freshSession = (key: string): Session => ({
+const freshSession = (key: string, mediaName?: string, mediaSize?: number): Session => ({
   fingerprint: key,
+  mediaName,
+  mediaSize,
   cues: [],
   source: '',
   offset: 0,
@@ -154,6 +157,7 @@ export default function App() {
   const [statsDevice, setStatsDevice] = useState<Device>(initialDevice)
   const [dragging, setDragging] = useState(false)
   const [playing, setPlaying] = useState(false)
+  const [cuePage, setCuePage] = useState(0)
   const [listOpen, setListOpen] = useState(false)
   const video = useRef<HTMLMediaElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
@@ -263,11 +267,16 @@ export default function App() {
     },
     [],
   )
+  const sessionSnapshot = useRef<Session | undefined>(undefined)
   useEffect(() => {
     if (!session) return
     let active = true
     setSaved(false)
-    void saveSession(session)
+    const previous = sessionSnapshot.current
+    sessionSnapshot.current = session
+    const draftOnly = previous && Object.keys({ ...previous, ...session }).every(name =>
+      name === 'work' || previous[name as keyof Session] === session[name as keyof Session])
+    void (draftOnly ? saveDraft(session.fingerprint, session.work) : saveSession(session))
       .then(() => {
         if (active) setSaved(true)
       })
@@ -335,7 +344,7 @@ export default function App() {
         if (run === generation.current) setStorageError(true)
       }
       if (run !== generation.current) return
-      if (!remote) setSession(restored ?? freshSession(meta.key))
+      if (!remote) setSession({ ...(restored ?? freshSession(meta.key)), mediaName: meta.name, mediaSize: meta.size })
       try {
         const info = await scanMedia(selected, meta.size, controller.signal)
         if (run !== generation.current) {
@@ -347,7 +356,7 @@ export default function App() {
         if (remote) {
           setFile(meta)
           setUrl(selected.href)
-          setSession(restored ?? freshSession(meta.key))
+          setSession({ ...(restored ?? freshSession(meta.key)), mediaName: meta.name, mediaSize: meta.size })
         }
         if (restored?.cues.length) setNotice(t.restored)
         const preferred =
@@ -379,7 +388,7 @@ export default function App() {
     setSession((current) => {
       if (!current) return current
       return {
-        ...freshSession(current.fingerprint),
+        ...freshSession(current.fingerprint, current.mediaName, current.mediaSize),
         cues,
         ready: cues,
         source,
@@ -1777,7 +1786,7 @@ export default function App() {
           <section className="panel cue-list">
             <button
               className="list-toggle"
-              onClick={() => setListOpen(!listOpen)}
+              onClick={() => { if (!listOpen) setCuePage(Math.floor(session.index / 50)); setListOpen(!listOpen) }}
               aria-expanded={listOpen}
             >
               {t.subtitleList}
@@ -1825,7 +1834,15 @@ export default function App() {
                     <button className="button small">{t.aiJump}</button>
                   </form>
                 )}
-                {session.cues.map((item, index) => (
+                {session.cues.length > 50 && (
+                  <div className="cue-pagination">
+                    <button className="button small" disabled={cuePage === 0} onClick={() => setCuePage(cuePage - 1)}>{t.previousPage}</button>
+                    <button className="button small" disabled={(cuePage + 1) * 50 >= session.cues.length} onClick={() => setCuePage(cuePage + 1)}>{t.nextPage}</button>
+                  </div>
+                )}
+                {session.cues.slice(cuePage * 50, (cuePage + 1) * 50).map((item, relativeIndex) => {
+                  const index = cuePage * 50 + relativeIndex
+                  return (
                   <div
                     className={`cue-row ${index === session.index ? 'active' : ''}`}
                     key={item.id}
@@ -1860,11 +1877,13 @@ export default function App() {
                       <Icon name="edit" size={16} />
                     </button>
                   </div>
-                ))}
+                  )
+                })}
               </div>
             )}
           </section>
         )}
+        <SavedMovies currentKey={session?.fingerprint} />
         <div className="privacy-note">
           <Icon name="lock" size={18} />
           <div>

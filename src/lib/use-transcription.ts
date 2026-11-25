@@ -8,7 +8,7 @@ import type { Corpus, TranscriptWindow } from './transcript'
 import type { fallbackAudio } from './ffmpeg-audio'
 import { modelRevisions, sampleRate, transcriptPipelineVersion } from './whisper-types'
 import type { WhisperModel } from './whisper-types'
-import { loadTranscript, saveTranscript } from './storage'
+import { loadWindowedTranscript, saveTranscriptWindow } from './storage'
 
 export function useTranscription({
   scan,
@@ -75,7 +75,7 @@ export function useTranscription({
     client.current = new WhisperClient()
     void (async () => {
       const settings = { model, revision: modelRevisions[model], pipelineVersion: transcriptPipelineVersion }
-      const saved = await loadTranscript(key).catch(() => {
+      const saved = await loadWindowedTranscript(key).catch(() => {
         if (!signal.aborted) setStorageFailed(true)
         return undefined
       })
@@ -163,7 +163,7 @@ export function useTranscription({
         ...base,
         windows: [...base.windows, part].sort((a, b) => a.start - b.start),
       }
-      await saveTranscript(key, updated).catch(() => {
+      await saveTranscriptWindow(key, updated, part, base.windows.length === 0).catch(() => {
         if (!signal.aborted) setStorageFailed(true)
       })
       signal.throwIfAborted()

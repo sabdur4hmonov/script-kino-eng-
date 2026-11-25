@@ -24,6 +24,8 @@ export type Attempt = {
 }
 export type Session = {
   fingerprint: string
+  mediaName?: string
+  mediaSize?: number
   cues: Cue[]
   source: string
   offset: number
