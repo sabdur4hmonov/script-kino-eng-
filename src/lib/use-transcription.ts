@@ -114,7 +114,7 @@ export function useTranscription({
   useEffect(() => {
     if (!active) return
     callback.current(
-      transcriptSentences(active.windows, includeShort),
+      transcriptSentences(active.windows, includeShort, active.duration),
       done,
     )
   }, [active, includeShort, done])

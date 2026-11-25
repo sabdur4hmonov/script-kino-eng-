@@ -40,7 +40,7 @@ export function sentences(window: TranscriptWindow, includeShort: boolean): Cue[
   return transcriptSentences([window], includeShort)
 }
 
-export function transcriptSentences(windows: TranscriptWindow[], includeShort: boolean): Cue[] {
+export function transcriptSentences(windows: TranscriptWindow[], includeShort: boolean, duration?: number): Cue[] {
   const cues: Cue[] = []
   let words: (WhisperChunk & { window: TranscriptWindow; relativeStart: number })[] = []
   const flush = () => {
@@ -91,7 +91,10 @@ export function transcriptSentences(windows: TranscriptWindow[], includeShort: b
     }
     end = window.end
   }
-  flush()
+  const last = words.at(-1)
+  const waitingForContinuation = duration !== undefined && end !== undefined && end < duration - 0.001 &&
+    last !== undefined && end - last.end < 0.8
+  if (!waitingForContinuation) flush()
   return cues.filter(
     (cue, index) =>
       !cues
