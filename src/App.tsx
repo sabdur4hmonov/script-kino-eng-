@@ -3,6 +3,7 @@ import type { ChangeEvent, KeyboardEvent } from 'react'
 import { uz as t } from './i18n/uz'
 import { HelpDialog } from './HelpDialog'
 import type { HelpTopic } from './HelpDialog'
+import { useAudioFallback } from './lib/use-audio-fallback'
 import { usePronunciation } from './lib/use-pronunciation'
 import { WordActions } from './WordActions'
 import { ThemeToggle } from './ThemeToggle'
@@ -152,6 +153,8 @@ export default function App() {
   const abort = useRef<AbortController | undefined>(undefined)
   const clipEnd = useRef<number | undefined>(undefined)
   const fallbackPlayer = useRef<HTMLAudioElement | null>(null)
+  const fallbackStart = useRef(0)
+  const fallbackEnd = useRef(0)
   const audioClipUrl = useRef<string | undefined>(undefined)
   const audioClipRun = useRef<AbortController | undefined>(undefined)
   const [converting, setConverting] = useState(false)
@@ -173,8 +176,10 @@ export default function App() {
     (cueWords?.filter((word) => (word.confidence ?? 1) < doubtfulThreshold).length ?? 0) >=
       Math.max(1, Math.ceil((cueWords?.length ?? 0) / 3))
   const auto = !session?.source || session.source === t.aiSource
+  const converter = useAudioFallback(scan)
   const ai = useTranscription({
     scan,
+    converter,
     key: session?.fingerprint,
     enabled: auto,
     position: cue?.start,
@@ -414,6 +419,37 @@ export default function App() {
     }
   }
 
+  const preparingFallback = useRef(false)
+  const prepareFallback = useCallback(async (start: number, end: number, rate: number) => {
+      if (converter) {
+        const controller = new AbortController()
+        audioClipRun.current = controller
+        setConverting(true)
+        const blob = await converter.clip(start, end, controller.signal)
+        if (controller.signal.aborted) return false
+        audioClipUrl.current = URL.createObjectURL(blob)
+        const audio = new Audio(audioClipUrl.current)
+        fallbackPlayer.current = audio
+        fallbackStart.current = start
+        fallbackEnd.current = end
+        audio.playbackRate = rate
+        setConverting(false)
+      }
+    return true
+  }, [converter])
+
+  const syncFallback = useCallback((resume = false) => {
+    const player = video.current
+    const audio = fallbackPlayer.current
+    if (!player || !audio) return
+    audio.playbackRate = player.playbackRate
+    const time = Math.max(0, player.currentTime - fallbackStart.current)
+    if (Number.isFinite(audio.duration) && Math.abs(audio.currentTime - time) > 0.15)
+      audio.currentTime = Math.min(audio.duration, time)
+    if (resume && !player.paused && audio.paused)
+      void audio.play().catch(() => { if (fallbackPlayer.current === audio && !player.paused) setError(t.playError) })
+  }, [])
+
   const replay = useCallback(async () => {
     if (!cue || !video.current || session?.completed) return
     const player = video.current
@@ -430,43 +466,26 @@ export default function App() {
       return
     }
     try {
-      const converter = ai.fallback.current
-      if (converter) {
-        const controller = new AbortController()
-        audioClipRun.current = controller
-        setConverting(true)
-        const blob = await converter.clip(start, end, controller.signal)
-        if (controller.signal.aborted) return
-        audioClipUrl.current = URL.createObjectURL(blob)
-        const audio = new Audio(audioClipUrl.current)
-        fallbackPlayer.current = audio
-        audio.playbackRate = speed
-        player.muted = true
-        setConverting(false)
-      }
+      if (!(await prepareFallback(start, end, speed))) return
       clipEnd.current = end
       player.currentTime = start
       player.playbackRate = speed
       setPlaying(true)
       await player.play()
-      if (fallbackPlayer.current) await fallbackPlayer.current.play()
+      if (video.current === player) syncFallback(true)
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
       stopClip()
       setError(t.playError)
     }
-  }, [cue, session, speed, stopClip, ai.fallback])
+  }, [cue, session, speed, stopClip, prepareFallback, syncFallback])
 
   function scheduleClipEnd() {
     clearTimeout(clipTimer.current)
     const player = video.current
     if (!player || clipEnd.current === undefined || player.paused || player.seeking) return
     const remaining = clipEnd.current - player.currentTime
-    const audio = fallbackPlayer.current
-    if (audio && Number.isFinite(audio.duration)) {
-      const target = Math.max(0, audio.duration - remaining)
-      if (Math.abs(audio.currentTime - target) > 0.15) audio.currentTime = target
-    }
+    syncFallback()
     if (remaining <= 0) {
       stopClip()
       return
@@ -476,7 +495,7 @@ export default function App() {
       Math.min(100, (remaining / player.playbackRate) * 1000),
     )
   }
-  function onVideoPlay() {
+  async function onVideoPlay() {
     typing.current.last = 0
     const player = video.current
     if (player && cue && session && !session.completed) {
@@ -492,6 +511,23 @@ export default function App() {
           player.currentTime = start
       }
     }
+    if (player && converter && !fallbackPlayer.current && !preparingFallback.current) {
+      const start = player.currentTime
+      const end = Math.min(clipEnd.current ?? Infinity, player.duration, start + 30)
+      if (end > start) {
+        preparingFallback.current = true
+        player.pause()
+        try {
+          if (await prepareFallback(start, end, player.playbackRate)) await player.play()
+        } catch {
+          setError(t.playError)
+          stopClip()
+        } finally {
+          preparingFallback.current = false
+        }
+      }
+    }
+    syncFallback(true)
     scheduleClipEnd()
   }
   function advance() {
@@ -965,7 +1001,7 @@ export default function App() {
                       video.current = element
                     }}
                     crossOrigin={mediaSource instanceof URL ? 'anonymous' : undefined}
-                    muted={ai.hasFallback}
+                    muted={!!converter}
                     src={url}
                     controls
                     playsInline
@@ -976,10 +1012,22 @@ export default function App() {
                       if (video.current)
                         for (const track of video.current.textTracks) track.mode = 'disabled'
                     }}
-                    onPlay={onVideoPlay}
+                    onPlay={() => void onVideoPlay()}
                     onPlaying={scheduleClipEnd}
-                    onSeeked={scheduleClipEnd}
-                    onRateChange={scheduleClipEnd}
+                    onSeeking={() => fallbackPlayer.current?.pause()}
+                    onSeeked={() => {
+                      const player = video.current
+                      if (player && fallbackPlayer.current &&
+                        (player.currentTime < fallbackStart.current - 0.05 || player.currentTime >= fallbackEnd.current)) {
+                        const playingBeforeSeek = !player.paused
+                        if (audioClipUrl.current) URL.revokeObjectURL(audioClipUrl.current)
+                        audioClipUrl.current = undefined
+                        fallbackPlayer.current = null
+                        if (playingBeforeSeek) void onVideoPlay()
+                      } else syncFallback(true)
+                      scheduleClipEnd()
+                    }}
+                    onRateChange={() => { syncFallback(); scheduleClipEnd() }}
                     onPause={() => {
                       clearTimeout(clipTimer.current)
                       fallbackPlayer.current?.pause()
@@ -1428,7 +1476,7 @@ export default function App() {
               {file && auto && scan?.audio && (
                 <div className="ai-status">
                   <strong>{t.aiSource}</strong>
-                  {ai.hasFallback && <span>{t.audioFallback}</span>}
+                  {converter && <span>{t.audioFallback}</span>}
                   {ai.corpus && (
                     <span>
                       {durationLabel(ai.seconds)} / {durationLabel(ai.corpus.duration)}{' '}

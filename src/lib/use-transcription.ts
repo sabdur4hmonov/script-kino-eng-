@@ -5,12 +5,14 @@ import type { DecodeWindow } from './audio-window'
 import { WhisperClient } from './whisper-client'
 import { coverage, nextWindow, transcriptSentences } from './transcript'
 import type { Corpus, TranscriptWindow } from './transcript'
+import type { fallbackAudio } from './ffmpeg-audio'
 import { sampleRate } from './whisper-types'
 import type { WhisperModel } from './whisper-types'
 import { loadTranscript, saveTranscript } from './storage'
 
 export function useTranscription({
   scan,
+  converter,
   key,
   enabled,
   position,
@@ -22,6 +24,7 @@ export function useTranscription({
   onCues,
 }: {
   scan?: MediaScan
+  converter?: ReturnType<typeof fallbackAudio>
   key?: string
   enabled: boolean
   position?: number
@@ -41,10 +44,6 @@ export function useTranscription({
   const [visible, setVisible] = useState(!document.hidden)
   const client = useRef<WhisperClient | undefined>(undefined)
   const decode = useRef<DecodeWindow | undefined>(undefined)
-  const fallback = useRef<ReturnType<typeof import('./ffmpeg-audio').fallbackAudio> | undefined>(
-    undefined,
-  )
-  const [hasFallback, setHasFallback] = useState(false)
   const contextRef = useRef<AbortController | undefined>(undefined)
   const task = useRef(false)
   const [cycle, setCycle] = useState(0)
@@ -67,7 +66,6 @@ export function useTranscription({
     setStorageFailed(false)
     prioritize(undefined)
     decode.current = undefined
-    setHasFallback(false)
     if (!scan?.audio || !enabled || !key) return
     const controller = new AbortController()
     contextRef.current = controller
@@ -89,16 +87,9 @@ export function useTranscription({
       const native = await scan.audio!.canDecode().catch(() => false)
       signal.throwIfAborted()
       if (native) decode.current = audioWindows(scan.audio!)
-      else {
-        const { fallbackAudio, fallbackCodec } = await import('./ffmpeg-audio')
-        signal.throwIfAborted()
-        if (!scan.localFile || !fallbackCodec(scan.audioCodec))
-          throw new Error('Native audio decoding unavailable')
-        const converter = fallbackAudio(scan.localFile, signal)
-        fallback.current = converter
-        decode.current = converter.decode
-        setHasFallback(true)
-      }
+      else if (converter) decode.current = converter.decode
+      else if (scan.localFile && /^(?:ac-?3|e-?ac-?3|ec-3|dts|a_ac3|a_eac3|a_dts)$/i.test(scan.audioCodec)) return
+      else throw new Error('Native audio decoding unavailable')
       const value = restored ?? { duration, windows: [] }
       corpusRef.current = value
       setCorpus(value)
@@ -107,13 +98,11 @@ export function useTranscription({
     })
     return () => {
       controller.abort()
-      fallback.current?.dispose()
-      fallback.current = undefined
       client.current?.dispose()
       client.current = undefined
       contextRef.current = undefined
     }
-  }, [scan, key, enabled, retry])
+  }, [scan, converter, key, enabled, retry])
 
   const active = enabled && key && owner.current === key ? corpus : undefined
   const done = !!active && coverage(active) >= active.duration - 0.001
@@ -198,8 +187,6 @@ export function useTranscription({
     decode,
     client,
     contextRef,
-    fallback,
-    hasFallback,
   }
 }
 
