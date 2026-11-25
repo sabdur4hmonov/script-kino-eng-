@@ -890,7 +890,11 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
           <div className="notice error" role="alert">
             {error}
             {converter && error === t.playError && (
-              <button type="button" className="text-button" onClick={() => { setError(''); void replay() }}>{t.aiRetry}</button>
+              <button type="button" className="text-button" onClick={() => {
+                setError('')
+                if (cue) void replay()
+                else void video.current?.play().catch(() => setError(t.playError))
+              }}>{t.aiRetry}</button>
             )}
             <button onClick={() => setError('')} aria-label={t.close}>
               ×
