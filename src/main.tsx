@@ -20,14 +20,10 @@ function Kinotingla() {
   async function openDemo() {
     setDemoLoading(true)
     try {
-      const [video, captions] = await Promise.all([
-        fetch('/demo/tears-of-steel.mp4'),
-        fetch('/demo/tears-of-steel.en.srt'),
-      ])
-      if (!video.ok || !captions.ok) throw new Error('Demo unavailable')
-      const [blob, subtitles] = await Promise.all([video.blob(), captions.text()])
-      setDemoSubtitles(subtitles)
-      selectMedia(new File([blob], 'Tears of Steel.mp4', { type: 'video/mp4' }))
+      const { loadDemo } = await import('./lib/demo')
+      const demo = await loadDemo()
+      setDemoSubtitles(demo.subtitles)
+      selectMedia(demo.file)
     } finally { setDemoLoading(false) }
   }
   if (!media) return <Landing onSelect={selectMedia} onDemo={openDemo} demoLoading={demoLoading} />
