@@ -1241,12 +1241,16 @@ export default function App({ initialMedia }: { initialMedia: File | URL }) {
                       )}
                     </div>
                   )}
+                  <p className="sr-only" role="status">
+                    {answerVisible && result?.accuracy != null ? t.accuracy + ' ' + result.accuracy + t.percent : ''}
+                  </p>
                   {answerVisible && (
-                    <div className="answer-panel" aria-live="polite">
+                    <div className="answer-panel">
                       <div className="answer-heading">
                         <span>{t.answer}</span>
                         {result?.accuracy != null && (
                           <b
+                            aria-hidden="true"
                             data-score={
                               result.accuracy >= 90
                                 ? 'good'
@@ -1309,7 +1313,7 @@ export default function App({ initialMedia }: { initialMedia: File | URL }) {
                           <div className="diff" lang="en">
                             {result.diff.map((word, i) => (
                               <span className={`diff-${word.kind}`} key={i}>
-                                {word.text}
+                                <span className="sr-only">{t[word.kind]}{": "}</span>{word.text}
                               </span>
                             ))}
                           </div>
