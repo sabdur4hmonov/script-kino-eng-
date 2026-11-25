@@ -238,7 +238,7 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
 
   async function pickVideo(selected?: File | URL) {
     if (!selected) return
-    void loadSpellingVocabulary()
+    const readyVocabulary = loadSpellingVocabulary()
     const remote = selected instanceof URL
     if (
       !remote &&
@@ -275,6 +275,7 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
       const meta = remote
         ? await probeMedia(selected, controller.signal)
         : { name: selected.name, size: selected.size, key: demo ? demoKey : await fingerprint(selected) }
+      await readyVocabulary
       if (run !== generation.current) return
       let restored: Session | undefined
       try {
