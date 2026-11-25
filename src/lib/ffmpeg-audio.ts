@@ -72,32 +72,34 @@ export function fallbackAudio(file: File, lifetime: AbortSignal) {
         format === 'opus'
           ? ['-c:a', 'libopus', '-b:a', '64k', '-f', 'ogg']
           : ['-ar', String(sampleRate), '-ac', '1', '-c:a', 'pcm_f32le', '-f', 'f32le']
-      try {
-        const status = await withDeadline(() => ffmpeg.exec(
-          [
-            '-ss',
-            String(start),
-            '-i',
-            '/media/input',
-            '-t',
-            String(end - start),
-            '-map',
-            '0:a:0',
-            '-vn',
-            ...options,
-            output,
-          ],
-          110_000,
-        ), 120_000)
-        lifetime.throwIfAborted()
-        signal.throwIfAborted()
-        if (status !== 0) throw new Error('FFmpeg could not decode this clip')
-        const bytes = await ffmpeg.readFile(output)
-        if (typeof bytes === 'string') throw new Error('Expected binary audio')
-        return Uint8Array.from(bytes)
-      } finally {
-        await ffmpeg.deleteFile(output).catch(() => {})
-      }
+      return withDeadline(async () => {
+        try {
+          const status = await ffmpeg.exec(
+            [
+              '-ss',
+              String(start),
+              '-i',
+              '/media/input',
+              '-t',
+              String(end - start),
+              '-map',
+              '0:a:0',
+              '-vn',
+              ...options,
+              output,
+            ],
+            110_000,
+          )
+          lifetime.throwIfAborted()
+          signal.throwIfAborted()
+          if (status !== 0) throw new Error('FFmpeg could not decode this clip')
+          const bytes = await ffmpeg.readFile(output)
+          if (typeof bytes === 'string') throw new Error('Expected binary audio')
+          return Uint8Array.from(bytes)
+        } finally {
+          await ffmpeg.deleteFile(output).catch(() => {})
+        }
+      }, 120_000)
     })
     queue = job.catch(() => {})
     return job.catch(error => {
