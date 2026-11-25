@@ -33,9 +33,10 @@ test('analytics frame exposes no practice input or media URL', async ({ page, co
     document.body.prepend(img)
   })
 
-  const payload = context.waitForEvent('request', {
+  const nextPayload = () => context.waitForEvent('request', {
     predicate: request => request.url().startsWith('https://cloudflareinsights.com/') && request.method() === 'POST',
   })
+  const payload = nextPayload()
   await page.evaluate(() => {
     const frame = document.createElement('iframe')
     frame.src = '/analytics.html'
@@ -49,7 +50,17 @@ test('analytics frame exposes no practice input or media URL', async ({ page, co
   const isolated = page.frameLocator('iframe[src="/analytics.html"]')
   await expect(isolated.locator('script[data-cf-beacon]')).toHaveCount(1)
   await expect(isolated.locator('input, video, img, [id^=PRIVATE]')).toHaveCount(0)
-  const request = await payload
-  expect(request.postData()).not.toMatch(/private-film|PRIVATE-user|secret/)
-  expect(request.postData()).toContain('/analytics')
+  const requests = [await payload]
+  if (vendorFixture) {
+    const onHide = nextPayload()
+    await isolated.locator('body').evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    requests.push(await onHide)
+  }
+  for (const request of requests) {
+    expect(request.postData()).not.toMatch(/private-film|PRIVATE-user|secret/)
+    expect(request.postData()).toContain('/analytics')
+  }
 })
