@@ -1,15 +1,17 @@
-import { useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { PracticeArea } from './ErrorReporting'
 import { HelpDialog } from './HelpDialog'
 import { Icon } from './Icon'
-import { SavedMovies } from './SavedMovies'
 import { ThemeToggle } from './ThemeToggle'
 import { FEEDBACK_URL } from './config'
 import { uz as t } from './i18n/uz'
 import { MEDIA_EXTENSIONS, mediaLink } from './lib/media-input'
 
+const SavedMovies = lazy(() => import('./SavedMovies').then(module => ({ default: module.SavedMovies })))
+
 export function Landing({ onSelect }: { onSelect: (media: File | URL) => void }) {
   const [help, setHelp] = useState(false)
+  const [savedMoviesOpen, setSavedMoviesOpen] = useState(false)
   const [link, setLink] = useState('')
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
@@ -174,7 +176,11 @@ export function Landing({ onSelect }: { onSelect: (media: File | URL) => void })
             </section>
           </aside>
         </div>
-        <SavedMovies />
+        {savedMoviesOpen ? (
+          <Suspense fallback={<p role="status">{t.loading}</p>}><SavedMovies initiallyOpen /></Suspense>
+        ) : (
+          <button type="button" className="panel list-toggle" onClick={() => setSavedMoviesOpen(true)}>{t.savedMovies}</button>
+        )}
       </PracticeArea>
       <footer>
         <span>{t.footer}</span><span>{t.footerNote}</span>
