@@ -75,7 +75,7 @@ test('practices from the first audio window, filters noise, corrects scores and 
   await input.fill('The blue train arvied now')
   await page.getByRole('button', { name: 'Tekshirish', exact: true }).click()
   await expect(page.locator('.diff-disputed')).toHaveCount(2)
-  await expect(page.locator('.diff-spelling')).toHaveText('arvied')
+  await expect(page.locator('.diff-spelling')).toHaveText('Imlo: arvied')
   await expect(page.locator('.mistakes-panel:not(.spelling-panel)')).not.toContainText('green')
   await page.getByRole('button', { name: 'Men to‘g‘ri yozdim', exact: true }).click()
   await expect(page.locator('.answer-heading b')).toHaveText('100%')

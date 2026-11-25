@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { expect, it } from 'vitest'
-import { fingerprint, loadSession, saveSession } from '../src/lib/storage'
+import { deleteSavedMovies, fingerprint, listSavedMovies, loadSession, loadWindowedTranscript, saveDraft, saveSession, saveTranscriptWindow } from '../src/lib/storage'
 import type { Session } from '../src/types'
 
 it('fingerprints only first/last 1 MiB and size, independently of filename', async () => {
@@ -53,4 +53,24 @@ it('restores edits, offset, draft, device stats and progress; keeps files separa
   ])
   expect((await loadSession('test-key'))?.offset).toBe(2)
   expect(await loadSession('another-file')).toBeUndefined()
+})
+
+it('stores drafts and ordered transcript windows and removes them with the saved movie', async () => {
+  const key = '1000000:separate'
+  const session: Session = {
+    fingerprint: key, mediaName: 'Local clip', mediaSize: 1_000_000, cues: [],
+    source: '', index: 0, offset: 0, completed: false, edits: {}, attempts: [], mistakes: {},
+  }
+  await saveSession(session)
+  await saveDraft(key, { cueId: 'cue', answer: 'draft', ms: 150, wpmEligible: false, device: 'desktop', checked: false, revealed: false })
+  const corpus = { duration: 90, windows: [] }
+  const part = { start: 30, end: 60, chunks: [], model: 'tiny' as const, wordTimestamps: true }
+  await saveTranscriptWindow(key, corpus, part, true)
+  await saveTranscriptWindow(key, corpus, { ...part, start: 0, end: 30 }, false)
+  expect((await loadSession(key))?.work).toMatchObject({ answer: 'draft', wpmEligible: false })
+  expect((await loadWindowedTranscript(key))?.windows.map(window => window.start)).toEqual([0, 30])
+  expect(await listSavedMovies()).toContainEqual({ key, name: 'Local clip', size: 1_000_000 })
+  await deleteSavedMovies(key)
+  expect(await loadSession(key)).toBeUndefined()
+  expect(await loadWindowedTranscript(key)).toBeUndefined()
 })
