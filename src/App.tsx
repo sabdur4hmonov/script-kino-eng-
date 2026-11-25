@@ -6,7 +6,7 @@ import type { HelpTopic } from './HelpDialog'
 import { useAudioFallback } from './lib/use-audio-fallback'
 import { usePronunciation } from './lib/use-pronunciation'
 import { WordActions } from './WordActions'
-import { SavedMovies } from './SavedMovies'
+import SavedMovies from './SavedMovies'
 import { ThemeToggle } from './ThemeToggle'
 import { PracticeArea } from './ErrorReporting'
 import { updateDiagnostics } from './lib/diagnostics'
@@ -41,7 +41,7 @@ const freshSession = (key: string, mediaName?: string, mediaSize?: number): Sess
 const initialDevice = (): Device =>
   navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches ? 'phone' : 'desktop'
 
-const HelpDialog = lazy(() => import('./HelpDialog').then(module => ({ default: module.HelpDialog })))
+const HelpDialog = lazy(() => import('./HelpDialog'))
 const demoKey = 'demo:tears-of-steel:1'
 
 export default function App({ initialMedia, demoSubtitles }: { initialMedia: File | URL; demoSubtitles?: string }) {

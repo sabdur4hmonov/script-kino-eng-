@@ -3,7 +3,7 @@ import { uz as t } from './i18n/uz'
 
 export type HelpTopic = 'subtitles' | 'audio'
 
-export function HelpDialog({ topic, onClose }: { topic: HelpTopic | null; onClose: () => void }) {
+export default function HelpDialog({ topic, onClose }: { topic: HelpTopic | null; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const close = useRef<HTMLButtonElement>(null)
 

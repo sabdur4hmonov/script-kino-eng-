@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { deleteSavedMovies, listSavedMovies } from './lib/storage'
 import { uz as t } from './i18n/uz'
 
-export function SavedMovies({ currentKey, initiallyOpen }: { currentKey?: string; initiallyOpen?: boolean }) {
+export default function SavedMovies({ currentKey, initiallyOpen }: { currentKey?: string; initiallyOpen?: boolean }) {
   const [movies, setMovies] = useState<Awaited<ReturnType<typeof listSavedMovies>>>([])
   const [failed, setFailed] = useState(false)
 

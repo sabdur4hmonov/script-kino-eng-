@@ -6,8 +6,8 @@ import { FEEDBACK_URL } from './config'
 import { uz as t } from './i18n/uz'
 import { MEDIA_EXTENSIONS, mediaLink } from './lib/media-input'
 
-const HelpDialog = lazy(() => import('./HelpDialog').then(module => ({ default: module.HelpDialog })))
-const SavedMovies = lazy(() => import('./SavedMovies').then(module => ({ default: module.SavedMovies })))
+const HelpDialog = lazy(() => import('./HelpDialog'))
+const SavedMovies = lazy(() => import('./SavedMovies'))
 
 export function Landing({ onSelect, onDemo, demoLoading }: { onSelect: (media: File | URL) => void; onDemo: () => Promise<void>; demoLoading: boolean }) {
   const [help, setHelp] = useState(false)
