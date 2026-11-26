@@ -73,6 +73,21 @@ Set `FEEDBACK_URL` in `src/config.ts` to your Telegram destination. Feedback and
 - Android IME events (`229`, `Unidentified`, composition) identify phone input. Physical key events identify physical keyboards. Results have separate phone/physical-keyboard tabs. Touch devices default to phone until physical key events are observed. Detection is a browser heuristic, not hardware attestation.
 - `visualViewport` resize/scroll events adjust the page for mobile keyboards and keep the focused answer field visible.
 
+## Practice modes
+
+The studio has a mode switcher. Every mode uses the current file's own sentences and the learner's mistake words; nothing extra is downloaded. Modes are lazy-loaded (`src/modes/`), so the landing bundle is unchanged. The chosen mode is remembered per file.
+
+- **Diktant** — the original listen-and-type flow.
+- **Bo‘sh joy** — one to three words are hidden. Past mistakes are chosen first, then small function words; names, numbers and doubtful words are never hidden. A one-letter slip on a longer word counts as half (imlo).
+- **Xotiradan** — the sentence is shown for half a second per word (minimum 2 s), then hidden; optionally the clip plays. Checked with the normal dictation checker.
+- **Poyga** — type the sentence (or three in a row) against a bot at 20/40/60/80 WPM and a ghost of your personal best. Punctuation is not required; a wrong character blocks progress until it is fixed; paste is disabled. Car or rocket skin.
+- **So‘z yomg‘iri** — movie words fall; type them before they reach the line. Three lives, levels speed up, combo multiplier, Esc pauses, the game pauses when the tab is hidden. "Eshitib yozish" hides the word and speaks it (only with a local English voice, or after the learner allows an online voice).
+- **Shadowing** — listen, record yourself with the microphone, then play the original and your take back to back. Recordings stay in memory only; `Permissions-Policy` allows the microphone for this site only.
+- **Klaviatura ustozi** — optional on-screen keyboard with finger colours; it highlights the next key only where that does not reveal a hidden answer (race, word rain). Hidden on touch devices.
+- **Natijani ulashish** — a 1080×1920 PNG result card (mode and scores only — never the movie name, frames or subtitles) shared with the Web Share API or downloaded.
+
+Game rounds are saved with a `mode` tag. The dictation statistics panel only counts dictation attempts, so WPM and accuracy stay comparable.
+
 ## Embedded subtitle support and honest limits
 
 The installed **Mediabunny** version reads the movie through a lazy `BlobSource` to inspect media/audio tracks and codecs. Its [reading guide](https://mediabunny.dev/guide/reading-media-files) explicitly says subtitle reading is not currently supported. Therefore, this project supplements Mediabunny with small, bounded container readers rather than calling a nonexistent subtitle API:

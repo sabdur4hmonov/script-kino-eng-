@@ -8,7 +8,7 @@ test('production headers protect the landing page and allow a local subtitle les
   })
   const response = await page.goto('/')
   expect(response?.headers()['content-security-policy']).toContain("frame-ancestors 'none'")
-  expect(response?.headers()['permissions-policy']).toBe('camera=(), microphone=(), geolocation=()')
+  expect(response?.headers()['permissions-policy']).toBe('camera=(), microphone=(self), geolocation=()')
   const dictionary = await page.request.get('/english-words.txt')
   expect(dictionary.ok()).toBe(true)
   expect(dictionary.headers()['cache-control']).toBe('public, max-age=31536000')

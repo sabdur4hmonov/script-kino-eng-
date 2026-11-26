@@ -10,6 +10,7 @@ export type Cue = {
   alternative?: string
 }
 export type Device = 'phone' | 'desktop'
+export type PracticeMode = 'dictation' | 'gap' | 'memory' | 'race' | 'rain' | 'shadow'
 export type Attempt = {
   cueId: string
   correct: number
@@ -21,6 +22,7 @@ export type Attempt = {
   at: number
   mistakes?: string[]
   spelling?: string[]
+  mode?: PracticeMode
 }
 export type Session = {
   fingerprint: string
@@ -37,6 +39,8 @@ export type Session = {
   ready?: Cue[]
   refinements?: Record<string, Cue>
   completed: boolean
+  mode?: PracticeMode
+  best?: Record<string, number>
   work?: {
     cueId: string
     answer: string

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, KeyboardEvent } from 'react'
 import { uz as t } from './i18n/uz'
+import { uzModes } from './i18n/uz-modes'
 import { lazy, Suspense } from 'react'
 import type { HelpTopic } from './HelpDialog'
 import { useAudioFallback } from './lib/use-audio-fallback'
@@ -11,7 +12,8 @@ import { ThemeToggle } from './ThemeToggle'
 import { PracticeArea } from './ErrorReporting'
 import { updateDiagnostics } from './lib/diagnostics'
 import { feedbackUrl } from './config'
-import type { Device, MediaScan, Session } from './types'
+import type { PracticeMode, Device, MediaScan, Session } from './types'
+import type { ModeHost } from './modes/types'
 import { parseSubtitles, timeLabel, durationLabel, cleanText } from './lib/subtitles'
 import { checkAnswer, loadSpellingVocabulary, normalize } from './lib/checking'
 import { attemptResult, readyAlternative } from './lib/assessment'
@@ -42,6 +44,7 @@ const initialDevice = (): Device =>
   navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches ? 'phone' : 'desktop'
 
 const HelpDialog = lazy(() => import('./HelpDialog'))
+const ModesPanel = lazy(() => import('./modes/ModesPanel'))
 const demoKey = 'demo:tears-of-steel:1'
 
 export default function App({ initialMedia, demoSubtitles }: { initialMedia: File | URL; demoSubtitles?: string }) {
@@ -763,7 +766,76 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
     typing.current.ms = 0
     typing.current.last = 0
   }
-  const attempts = session?.attempts.filter((item) => item.device === statsDevice) ?? []
+  const mode: PracticeMode = session?.mode ?? 'dictation'
+  function setMode(next: PracticeMode) {
+    stopClip()
+    setSession((current) => (current ? { ...current, mode: next } : current))
+  }
+  const modeHost: ModeHost | undefined =
+    session && mode !== 'dictation'
+      ? {
+          mode,
+          cues: session.cues.map((item) => ({
+            id: item.id,
+            text: session.edits[item.id] ?? item.text,
+            start: item.start + session.offset,
+            end: item.end + session.offset,
+            doubtful: new Set(
+              (item.words ?? [])
+                .filter((word) => word.confidence !== undefined && word.confidence < doubtfulThreshold)
+                .flatMap((word) => normalize(word.text)),
+            ),
+          })),
+          index: session.index,
+          completed: session.completed,
+          mistakes: session.mistakes,
+          best: session.best ?? {},
+          device,
+          playing,
+          replay,
+          stopClip,
+          advance,
+          pronunciation,
+          onResult: (outcome) =>
+            setSession((current) => {
+              if (!current) return current
+              const mistakes = { ...current.mistakes }
+              const spelling = { ...current.spelling }
+              for (const word of outcome.mistakes) mistakes[word] = (mistakes[word] ?? 0) + 1
+              for (const word of outcome.spelling ?? []) spelling[word] = (spelling[word] ?? 0) + 1
+              return {
+                ...current,
+                mistakes,
+                spelling,
+                attempts: [
+                  ...current.attempts,
+                  {
+                    cueId: outcome.cueId,
+                    correct: outcome.correct,
+                    total: outcome.total,
+                    chars: outcome.wpmEligible ? outcome.chars : 0,
+                    ms: outcome.wpmEligible ? outcome.ms : 0,
+                    wpmEligible: outcome.wpmEligible,
+                    device,
+                    at: Date.now(),
+                    mistakes: outcome.mistakes,
+                    spelling: outcome.spelling,
+                    mode,
+                  },
+                ],
+              }
+            }),
+          onBest: (key, value) =>
+            setSession((current) =>
+              current ? { ...current, best: { ...current.best, [key]: value } } : current,
+            ),
+        }
+      : undefined
+  // Dictation statistics stay comparable: game rounds are kept but not mixed into them.
+  const attempts =
+    session?.attempts.filter(
+      (item) => item.device === statsDevice && (!item.mode || item.mode === 'dictation'),
+    ) ?? []
   const totals = attempts.reduce(
     (sum, item) => ({
       correct: sum.correct + item.correct,
@@ -1110,13 +1182,32 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
                   <Icon name="headphones" />
                   {t.practiceTitle}
                 </h2>
-                {cue && (
+                {cue && mode !== 'rain' && (
                   <span className="line-count">
                     {t.line} {session!.index + 1} {t.of} {session!.cues.length}
                   </span>
                 )}
               </div>
-              {!cue ? (
+              {!!session?.cues.length && (
+                <div className="mode-tabs" role="tablist" aria-label={uzModes.modesLabel}>
+                  {(['dictation', 'gap', 'memory', 'race', 'rain', 'shadow'] as const).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="tab"
+                      aria-selected={mode === value}
+                      onClick={() => setMode(value)}
+                    >
+                      {uzModes.modeNames[value]}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {cue && modeHost && (!session!.completed || mode === 'rain') ? (
+                <Suspense fallback={<p className="mode-loading">{uzModes.modeLoading}</p>}>
+                  <ModesPanel host={modeHost} />
+                </Suspense>
+              ) : !cue ? (
                 <div className="empty-practice">
                   <span className="empty-lines">
                     <i />

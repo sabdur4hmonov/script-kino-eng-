@@ -1646,3 +1646,45 @@ footer {
     transform: none;
   }
 }
+
+/* practice mode switcher */
+.mode-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 14px 0 4px;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.mode-tabs::-webkit-scrollbar {
+  display: none;
+}
+.mode-tabs button {
+  flex: 1 0 auto;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.mode-tabs button:hover {
+  color: var(--text);
+}
+.mode-tabs button[aria-selected='true'] {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--accent-text);
+  box-shadow: 0 2px 8px -4px var(--shadow);
+}
+.mode-loading {
+  color: var(--muted);
+  font-size: 13px;
+}
