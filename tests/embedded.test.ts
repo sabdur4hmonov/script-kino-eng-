@@ -1,7 +1,10 @@
 import { readFile } from 'node:fs/promises'
-import { expect, it } from 'vitest'
+import { beforeAll, expect, it } from 'vitest'
+import { requireTestFixtures } from '../scripts/test-fixtures.mjs'
 import { inspectMkv } from '../src/lib/embedded-mkv'
 import { inspectMp4 } from '../src/lib/embedded-mp4'
+
+beforeAll(() => requireTestFixtures(['sample.mp4', 'sample-srt.mkv', 'sample-ass.mkv', 'sample-vtt.mkv', 'sample-ac3.mkv']))
 
 const fixture = async (name: string) =>
   new Blob([await readFile(new URL(`../test-media/${name}`, import.meta.url))])

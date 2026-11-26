@@ -97,9 +97,9 @@ The app sends no video, audio, text or transcripts to an inference server. HTTPS
 
 No personal movies were supplied. `test-media/` contains generated, copyright-free **12-second color + tone fixtures**, not a real dictation lesson. Keep your own test movies and subtitles there. The entire folder and common movie extensions are ignored by Git.
 
-To regenerate fixtures, install a local `ffmpeg` executable and run:
+To generate the seven fixtures on Windows, macOS, or Linux, install Node.js and add an FFmpeg build with libx264 to your PATH. Run these commands from the repository folder.
 
-```powershell
+```sh
 npm run test:fixtures
 npm test
 npm run test:e2e

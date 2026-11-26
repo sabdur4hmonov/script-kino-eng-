@@ -1,4 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
+import { requireTestFixtures } from './scripts/test-fixtures.mjs'
+
+requireTestFixtures()
+
 export default defineConfig({
   testDir: './e2e',
   outputDir: './test-results/e2e',

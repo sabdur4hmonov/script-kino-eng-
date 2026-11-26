@@ -13,7 +13,7 @@
     "test:production": "playwright test --config playwright.production.config.ts",
     "generate:social": "node scripts/generate-social.mjs",
     "eval:whisper": "node scripts/eval-whisper.mjs",
-    "test:fixtures": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-fixtures.ps1",
+    "test:fixtures": "node scripts/create-fixtures.mjs",
     "predeploy": "npm run build && npm test"
   },
   "dependencies": {

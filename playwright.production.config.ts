@@ -1,4 +1,7 @@
 import { defineConfig } from '@playwright/test'
+import { requireTestFixtures } from './scripts/test-fixtures.mjs'
+
+requireTestFixtures()
 
 export default defineConfig({
   testDir: './smoke',
