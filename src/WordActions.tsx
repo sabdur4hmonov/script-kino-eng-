@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react'
 import type { usePronunciation } from './lib/use-pronunciation'
-import { uz as t } from './i18n/uz'
+import { uzStudio as t } from './i18n/uz-studio'
 
 export function WordActions({
   word,

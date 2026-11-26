@@ -88,6 +88,25 @@ The studio has a mode switcher. Every mode uses the current file's own sentences
 
 Game rounds are saved with a `mode` tag. The dictation statistics panel only counts dictation attempts, so WPM and accuracy stay comparable.
 
+## Progress, speed test and sharing
+
+- **Natijalarim** (header, landing and studio): words typed today, today's WPM and accuracy, minutes practised, a daily goal ring (50/100/200/500 words), a day streak, a 14-day chart (words per day + WPM line), records and 12 achievements. Every finished round in every mode adds to it. A new achievement shows a short toast.
+- **Tezlik testi**: a Monkeytype-style 15/30/60-second test with frequent English words or the current movie's words. WPM = correct words' characters (plus spaces) / 5 per minute; raw WPM and keystroke accuracy are shown too. Paste is blocked.
+- **Ulashish**: today's result, a race, a word-rain game or a speed test can be shared as a 1080×1920 PNG story card (Web Share API on phones, download elsewhere). Cards contain only scores and the site address — never the movie name, frames or subtitles.
+- Storage: one small `localStorage` record (`kt-progress-v1`, about 1 KB per month, 13 months kept). Nothing is uploaded. Private windows or blocked storage simply don't remember progress.
+
+## Capacity (thousands of users)
+
+The site is static. Cloudflare Pages serves the files from its CDN without per-request limits on static assets, and every lesson — playback, transcription, checking, games, progress — runs in the visitor's own browser. 1,000 or 100,000 visitors cost the same: nothing on our side.
+
+External downloads to keep an eye on:
+
+- Whisper models come from Hugging Face the first time a visitor uses automatic subtitles (Tiny ≈ 40 MB, Base ≈ 80 MB, Small ≈ 250 MB), then from the browser cache. If heavy traffic ever hits Hugging Face rate limits, host the pinned model files on Cloudflare R2 (free tier, no egress fees) and point the model base URL there.
+- ONNX Runtime and the optional FFmpeg core come from jsDelivr.
+- The demo clip (6 MB) and the English word list (1.7 MB, cached for a year) are served by Pages itself.
+
+Measured with a 1,500-sentence subtitle file: switching modes takes 100–250 ms and no main-thread task exceeded 80 ms while typing or playing word rain.
+
 ## Embedded subtitle support and honest limits
 
 The installed **Mediabunny** version reads the movie through a lazy `BlobSource` to inspect media/audio tracks and codecs. Its [reading guide](https://mediabunny.dev/guide/reading-media-files) explicitly says subtitle reading is not currently supported. Therefore, this project supplements Mediabunny with small, bounded container readers rather than calling a nonexistent subtitle API:

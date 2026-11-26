@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, KeyboardEvent } from 'react'
-import { uz as t } from './i18n/uz'
+import { uzStudio as t } from './i18n/uz-studio'
 import { uzModes } from './i18n/uz-modes'
 import { lazy, Suspense } from 'react'
 import type { HelpTopic } from './HelpDialog'
@@ -9,6 +9,8 @@ import { usePronunciation } from './lib/use-pronunciation'
 import { WordActions } from './WordActions'
 import SavedMovies from './SavedMovies'
 import { ThemeToggle } from './ThemeToggle'
+import { ProgressMenu } from './progress/Launchers'
+import { recordRound } from './lib/progress'
 import { PracticeArea } from './ErrorReporting'
 import { updateDiagnostics } from './lib/diagnostics'
 import { feedbackUrl } from './config'
@@ -542,6 +544,15 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
     setRevealed(true)
     const measurement = { ...typing.current }
     setStatsDevice(measurement.device)
+    if (checked.accuracy !== null)
+      recordRound({
+        mode: 'dictation',
+        correct: checked.correct,
+        total: checked.total,
+        chars: checked.chars,
+        ms: measurement.ms,
+        wpmEligible: measurement.wpmEligible,
+      })
     setSession((current) => {
       if (!current) return current
       const mistakes = { ...current.mistakes }
@@ -771,21 +782,26 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
     stopClip()
     setSession((current) => (current ? { ...current, mode: next } : current))
   }
+  const modeCues = useMemo(
+    () =>
+      (session?.cues ?? []).map((item) => ({
+        id: item.id,
+        text: session?.edits[item.id] ?? item.text,
+        start: item.start + (session?.offset ?? 0),
+        end: item.end + (session?.offset ?? 0),
+        doubtful: new Set(
+          (item.words ?? [])
+            .filter((word) => word.confidence !== undefined && word.confidence < doubtfulThreshold)
+            .flatMap((word) => normalize(word.text)),
+        ),
+      })),
+    [session?.cues, session?.edits, session?.offset],
+  )
   const modeHost: ModeHost | undefined =
     session && mode !== 'dictation'
       ? {
           mode,
-          cues: session.cues.map((item) => ({
-            id: item.id,
-            text: session.edits[item.id] ?? item.text,
-            start: item.start + session.offset,
-            end: item.end + session.offset,
-            doubtful: new Set(
-              (item.words ?? [])
-                .filter((word) => word.confidence !== undefined && word.confidence < doubtfulThreshold)
-                .flatMap((word) => normalize(word.text)),
-            ),
-          })),
+          cues: modeCues,
           index: session.index,
           completed: session.completed,
           mistakes: session.mistakes,
@@ -796,7 +812,8 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
           stopClip,
           advance,
           pronunciation,
-          onResult: (outcome) =>
+          onResult: (outcome) => {
+            recordRound({ ...outcome, mode })
             setSession((current) => {
               if (!current) return current
               const mistakes = { ...current.mistakes }
@@ -824,7 +841,8 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
                   },
                 ],
               }
-            }),
+            })
+          },
           onBest: (key, value) =>
             setSession((current) =>
               current ? { ...current, best: { ...current.best, [key]: value } } : current,
@@ -921,6 +939,13 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
           </div>
         )}
         <div className="header-actions">
+          <ProgressMenu
+            movieWords={() =>
+              (session?.cues ?? []).flatMap((item) =>
+                (session?.edits[item.id] ?? item.text).toLowerCase().match(/[a-z][a-z']+/g) ?? [],
+              )
+            }
+          />
           <button
             type="button"
             className="button help-button"

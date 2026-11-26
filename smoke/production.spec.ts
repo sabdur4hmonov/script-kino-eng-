@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { uz as t } from '../src/i18n/uz'
+import { uzStudio as t } from '../src/i18n/uz-studio'
 
 test('production headers protect the landing page and allow a local subtitle lesson', async ({ page }) => {
   const violations: string[] = []

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { uz as t } from './i18n/uz'
+import { uzStudio as t } from './i18n/uz-studio'
 
 export type HelpTopic = 'subtitles' | 'audio'
 

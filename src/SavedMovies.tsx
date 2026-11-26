@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { deleteSavedMovies, listSavedMovies } from './lib/storage'
-import { uz as t } from './i18n/uz'
+import { uzStudio as t } from './i18n/uz-studio'
 
 export default function SavedMovies({ currentKey, initiallyOpen, stopActive }: { currentKey?: string; initiallyOpen?: boolean; stopActive?: () => void }) {
   const [movies, setMovies] = useState<Awaited<ReturnType<typeof listSavedMovies>>>([])

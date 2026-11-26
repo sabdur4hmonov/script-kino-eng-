@@ -1,5 +1,5 @@
 // Strings for the practice modes. Kept separate so they load with the studio, not the landing page.
-import { uz } from './uz'
+import { uzStudio as uz } from './uz-studio'
 
 export const uzModes = {
   ...uz,

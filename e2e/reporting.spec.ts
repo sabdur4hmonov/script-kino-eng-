@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { uz as t } from '../src/i18n/uz'
+import { uzStudio as t } from '../src/i18n/uz-studio'
 
 test('error reports copy only safe diagnostics with Telegram unconfigured', async ({ page }) => {
   await page.addInitScript(() => {

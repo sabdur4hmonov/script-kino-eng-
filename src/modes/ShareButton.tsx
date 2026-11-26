@@ -25,7 +25,9 @@ const W = 1080
 const H = 1920
 
 /** Draws a 1080×1920 story card. Never includes the movie name, frames or subtitle text. */
-export async function makeShareCard(mode: string, stats: ShareStat[], site: string) {
+export type ShareExtras = { title?: string; label?: string; bars?: number[]; label2?: string }
+
+export async function makeShareCard(mode: string, stats: ShareStat[], site: string, extras: ShareExtras = {}) {
   const canvas = document.createElement('canvas')
   canvas.width = W
   canvas.height = H
@@ -78,12 +80,14 @@ export async function makeShareCard(mode: string, stats: ShareStat[], site: stri
 
   ctx.fillStyle = '#a39dab'
   ctx.font = '600 36px "JetBrains Mono Variable", monospace'
-  ctx.fillText(`${t.shareMode.toUpperCase()} · ${mode.toUpperCase()}`, 90, 470)
+  ctx.fillText(extras.label ?? `${t.shareMode.toUpperCase()} · ${mode.toUpperCase()}`, 90, 470)
   ctx.fillStyle = '#f4efe6'
   ctx.font = '400 128px "Instrument Serif", Georgia, serif'
-  ctx.fillText(t.shareTitle, 90, 610)
+  ctx.fillText(extras.title ?? t.shareTitle, 90, 610)
 
-  stats.slice(0, 4).forEach((stat, i) => {
+  const bars = extras.bars?.length ? extras.bars : undefined
+  const rows = bars ? 3 : 4
+  stats.slice(0, rows).forEach((stat, i) => {
     const y = 760 + i * 250
     ctx.fillStyle = 'rgba(255,255,255,0.05)'
     ctx.beginPath()
@@ -97,6 +101,26 @@ export async function makeShareCard(mode: string, stats: ShareStat[], site: stri
     ctx.fillText(stat.value, 140, y + 175)
   })
 
+  if (bars) {
+    // mini bar chart (e.g. words per day for the last two weeks)
+    const top = 1520
+    const height = 110
+    const max = Math.max(...bars, 1)
+    const gap = 12
+    const width = (W - 180 - gap * (bars.length - 1)) / bars.length
+    if (extras.label2) {
+      ctx.fillStyle = '#a39dab'
+      ctx.font = '600 32px "Inter Variable", system-ui, sans-serif'
+      ctx.fillText(extras.label2, 90, top - 24)
+    }
+    bars.forEach((value, i) => {
+      const h = Math.max(6, (value / max) * height)
+      ctx.fillStyle = i === bars.length - 1 ? '#ffb547' : 'rgba(255,181,71,0.45)'
+      ctx.beginPath()
+      roundedRect(ctx, 90 + i * (width + gap), top + height - h, width, h, 6)
+      ctx.fill()
+    })
+  }
   ctx.fillStyle = '#f4efe6'
   ctx.font = '600 44px "Inter Variable", system-ui, sans-serif'
   ctx.fillText(t.shareCta, 90, H - 260)
@@ -108,7 +132,17 @@ export async function makeShareCard(mode: string, stats: ShareStat[], site: stri
   )
 }
 
-export function ShareButton({ mode, stats }: { mode: string; stats: ShareStat[] }) {
+export function ShareButton({
+  mode,
+  stats,
+  extras,
+  label,
+}: {
+  mode: string
+  stats: ShareStat[]
+  extras?: ShareExtras
+  label?: string
+}) {
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
   return (
@@ -119,7 +153,7 @@ export function ShareButton({ mode, stats }: { mode: string; stats: ShareStat[] 
       onClick={async () => {
         setBusy(true)
         try {
-          const blob = await makeShareCard(mode, stats, location.host || 'kinotingla.pages.dev')
+          const blob = await makeShareCard(mode, stats, location.host || 'kinotingla.pages.dev', extras)
           const file = new File([blob], 'kinotingla-natija.png', { type: 'image/png' })
           if (navigator.canShare?.({ files: [file] })) {
             await navigator.share({ files: [file], title: t.shareTitle })
@@ -139,7 +173,7 @@ export function ShareButton({ mode, stats }: { mode: string; stats: ShareStat[] 
         }
       }}
     >
-      {t.share}
+      {label ?? t.share}
       {done && <span className="share-done"> · {t.shareDone}</span>}
     </button>
   )
