@@ -1,0 +1,9 @@
+ENABLE (Enhanced North American Benchmark Lexicon)
+M. Cooper and Alan Beale
+
+Kinotingla distributes the 172,823-word ENABLE list as english-words.txt.
+The ENABLE authors released the master word list into the public domain.
+Use and redistribution are unrestricted.
+
+Source copy: https://github.com/dolph/dictionary/blob/master/enable1.txt
+Authors’ release notice: https://github.com/BartMassey/wordlists/blob/main/README-enable2k.txt
