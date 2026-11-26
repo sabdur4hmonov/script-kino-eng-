@@ -10,7 +10,7 @@ import SavedMovies from './SavedMovies'
 import { ThemeToggle } from './ThemeToggle'
 import { PracticeArea } from './ErrorReporting'
 import { updateDiagnostics } from './lib/diagnostics'
-import { FEEDBACK_URL } from './config'
+import { feedbackUrl } from './config'
 import type { Device, MediaScan, Session } from './types'
 import { parseSubtitles, timeLabel, durationLabel, cleanText } from './lib/subtitles'
 import { checkAnswer, loadSpellingVocabulary, normalize } from './lib/checking'
@@ -1135,14 +1135,14 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
                     {t.restart}
                     <Icon name="replay" size={17} />
                   </button>
-                  <a
+                  {feedbackUrl && <a
                     className="help-link feedback-link"
-                    href={FEEDBACK_URL}
+                    href={feedbackUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
                     {t.feedback}
-                  </a>
+                  </a>}
                 </div>
               ) : (
                 <>
@@ -1875,14 +1875,14 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
       <footer>
         <span>{t.footer}</span>
         <span>{t.footerNote}</span>
-        <a
+        {feedbackUrl && <a
           className="help-link feedback-link"
-          href={FEEDBACK_URL}
+          href={feedbackUrl}
           target="_blank"
           rel="noopener noreferrer"
         >
           {t.feedback}
-        </a>
+        </a>}
       <a className="help-link" href="/THIRD_PARTY_NOTICES.html">{t.licenses}</a></footer>
       {helpTopic && (
         <Suspense fallback={null}>

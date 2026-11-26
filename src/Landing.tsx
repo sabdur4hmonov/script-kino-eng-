@@ -2,7 +2,7 @@ import { lazy, Suspense, useRef, useState } from 'react'
 import { PracticeArea } from './ErrorReporting'
 import { Icon } from './Icon'
 import { ThemeToggle } from './ThemeToggle'
-import { FEEDBACK_URL } from './config'
+import { feedbackUrl } from './config'
 import { uz as t } from './i18n/uz'
 import { MEDIA_EXTENSIONS, mediaLink } from './lib/media-input'
 
@@ -188,7 +188,7 @@ export function Landing({ onSelect, onDemo, demoLoading }: { onSelect: (media: F
       </PracticeArea>
       <footer>
         <span>{t.footer}</span><span>{t.footerNote}</span>
-        <a className="help-link feedback-link" href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">{t.feedback}</a>
+        {feedbackUrl && <a className="help-link feedback-link" href={feedbackUrl} target="_blank" rel="noopener noreferrer">{t.feedback}</a>}
       <a className="help-link" href="/THIRD_PARTY_NOTICES.html">{t.licenses}</a></footer>
       {help && (
         <Suspense fallback={null}>

@@ -54,7 +54,7 @@ Set `PLAYWRIGHT_CHANNEL=msedge` in your environment to use an installed Edge bro
 
 ### Error reports
 
-Set `FEEDBACK_URL` in `src/config.ts` to your Telegram destination. The report button copies a short diagnostic and opens that link. If clipboard access fails, the app offers the same text for manual copying. Unknown error messages and stack text are filtered to keep inputs private. Cloudflare builds use the provided commit SHA, and local builds read it from Git when available.
+Set `FEEDBACK_URL` in `src/config.ts` to your Telegram destination. Feedback and Telegram links are hidden until the placeholder is replaced. The error panel can always copy a short diagnostic. If clipboard access fails, the app offers the same text for manual copying. Unknown error messages and stack text are filtered to keep inputs private. Cloudflare builds use the provided commit SHA, and local builds read it from Git when available.
 
 ## Practice
 

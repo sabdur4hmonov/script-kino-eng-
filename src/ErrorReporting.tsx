@@ -1,6 +1,6 @@
 import { Component, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
-import { FEEDBACK_URL } from './config'
+import { feedbackUrl } from './config'
 import { uz as t } from './i18n/uz'
 import { ThemeToggle } from './ThemeToggle'
 import { clearDiagnostic, diagnosticText, getDiagnostic, reportError, subscribeDiagnostic } from './lib/diagnostics'
@@ -25,7 +25,8 @@ function ErrorReport({ retry }: { retry?: () => void }) {
     <section className="error-report panel">
       <p role="status">{t.unexpectedError}</p>
       <div className="error-actions">
-        {report && <a className="button primary" href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" onClick={() => void copyReport()}>{t.reportError}</a>}
+        {report && <button type="button" className="button primary" onClick={() => void copyReport()}>{t.copyReport}</button>}
+        {report && feedbackUrl && <a className="button" href={feedbackUrl} target="_blank" rel="noopener noreferrer">{t.openTelegram}</a>}
         {retry && <button type="button" className="button" onClick={retry}>{t.aiRetry}</button>}
         {!retry && <button type="button" className="text-button" onClick={clearDiagnostic}>{t.close}</button>}
       </div>
@@ -62,7 +63,7 @@ export class PracticeBoundary extends Component<{ children: ReactNode; shell?: b
           <div className="header-actions"><ThemeToggle /></div>
         </header>
         <main>{report}</main>
-        <footer><span>{t.footer}</span><a className="help-link" href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">{t.feedback}</a><a className="help-link" href="/THIRD_PARTY_NOTICES.html">{t.licenses}</a></footer>
+        <footer><span>{t.footer}</span>{feedbackUrl && <a className="help-link" href={feedbackUrl} target="_blank" rel="noopener noreferrer">{t.feedback}</a>}<a className="help-link" href="/THIRD_PARTY_NOTICES.html">{t.licenses}</a></footer>
       </div>
     )
   }

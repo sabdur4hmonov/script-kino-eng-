@@ -1,14 +1,12 @@
 import { expect, test } from '@playwright/test'
-import { FEEDBACK_URL } from '../src/config'
 import { uz as t } from '../src/i18n/uz'
 
-test('error reports copy only safe diagnostics and open feedback', async ({ page, context }) => {
+test('error reports copy only safe diagnostics with Telegram unconfigured', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText: async (text: string) => sessionStorage.setItem('copied-report', text) },
     })
   })
-  await context.route(FEEDBACK_URL, route => route.fulfill({ body: 'Feedback' }))
   await page.goto('/')
   await page.evaluate(() => {
     const error = new TypeError('private-film.mkv: my private subtitle')
@@ -19,11 +17,9 @@ test('error reports copy only safe diagnostics and open feedback', async ({ page
     ].join('\n')
     window.dispatchEvent(new ErrorEvent('error', { error }))
   })
-  const feedback = page.getByRole('link', { name: t.reportError })
-  await expect(feedback).toHaveAttribute('rel', 'noopener noreferrer')
-  const newTab = context.waitForEvent('page')
-  await feedback.click()
-  await expect(await newTab).toHaveURL(FEEDBACK_URL)
+  await expect(page.getByRole('link', { name: t.openTelegram })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: t.feedback })).toHaveCount(0)
+  await page.getByRole('button', { name: t.copyReport }).click()
   await expect(page.getByText(t.diagnosticPaste)).toBeVisible()
   const report = await page.evaluate(() => sessionStorage.getItem('copied-report'))
   expect(report).toContain(t.diagnosticTitle)
@@ -35,19 +31,18 @@ test('error reports copy only safe diagnostics and open feedback', async ({ page
   await expect(page.getByRole('heading', { name: new RegExp(t.title) })).toBeVisible()
 })
 
-test('a rejected promise can be reported even when clipboard access fails', async ({ page, context }) => {
+test('a rejected promise can be reported even when clipboard access fails', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText: async () => { throw new Error('Permission denied') } },
     })
   })
-  await context.route(FEEDBACK_URL, route => route.fulfill({ body: 'Feedback' }))
   await page.goto('/')
   await page.evaluate(() => {
     const promise = Promise.resolve()
     window.dispatchEvent(new PromiseRejectionEvent('unhandledrejection', { promise, reason: 'Private caption' }))
   })
-  await page.getByRole('link', { name: t.reportError }).click()
+  await page.getByRole('button', { name: t.copyReport }).click()
   await expect(page.getByText(t.diagnosticManual)).toBeVisible()
   const report = page.getByRole('textbox', { name: t.diagnosticTitle })
   await expect(report).toHaveValue(new RegExp(t.diagnosticSources.promise))
@@ -78,7 +73,7 @@ test('the error boundary keeps the theme switch available and can retry', async 
   await expect(page.getByText(t.unexpectedError)).toHaveCount(0)
 })
 
-test('a worker failure reports the audio format and size bucket without the file name', async ({ page, context }) => {
+test('a worker failure reports the audio format and size bucket without the file name', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText: async (text: string) => sessionStorage.setItem('copied-report', text) },
@@ -99,10 +94,9 @@ test('a worker failure reports the audio format and size bucket without the file
       },
     })
   })
-  await context.route(FEEDBACK_URL, route => route.fulfill({ body: 'Feedback' }))
   await page.goto('/')
   await page.getByLabel(t.chooseVideo, { exact: true }).setInputFiles('test-media/sample.mp4')
-  await page.getByRole('link', { name: t.reportError }).click()
+  await page.getByRole('button', { name: t.copyReport }).click()
   const report = await page.evaluate(() => sessionStorage.getItem('copied-report'))
   expect(report).toContain(t.whisperWorkerError)
   expect(report).toContain('mp4, <10 MB')
