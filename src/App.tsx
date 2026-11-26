@@ -54,6 +54,7 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
   const [file, setFile] = useState<{ name: string; size: number }>()
   const [mediaSource, setMediaSource] = useState<File | URL>()
   const [link, setLink] = useState('')
+  const [changeMediaOpen, setChangeMediaOpen] = useState(false)
   const loadAbort = useRef<AbortController | undefined>(undefined)
   const [url, setUrl] = useState('')
   const [session, setSession] = useState<Session>()
@@ -248,6 +249,7 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
       return
     }
     const run = ++generation.current
+    setChangeMediaOpen(false)
     stopClip()
     clearTimeout(draftTimer.current)
     abort.current?.abort()
@@ -785,6 +787,7 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
 
   const Playback =
     (scan?.audioOnly ?? !!file?.name.match(/\.(mp3|m4a|wav|ogg)$/i)) ? 'audio' : 'video'
+  const needsSubtitles = !session?.cues.length && (!auto || !scan?.audio || ai.failed || ai.done)
   const linkForm = (
     <form
       className="media-link"
@@ -837,7 +840,9 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
             <button
               type="button"
               className="text-button"
-              onClick={() => fileInput.current?.click()}
+              aria-expanded={changeMediaOpen}
+              aria-controls={changeMediaOpen ? 'change-media' : undefined}
+              onClick={() => setChangeMediaOpen(open => !open)}
             >
               {t.changeVideo}
             </button>
@@ -982,6 +987,14 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
                   event.target.value = ''
                 }}
               />
+              {file && changeMediaOpen && (
+                <div className="change-media" id="change-media">
+                  <button type="button" className="button" onClick={() => fileInput.current?.click()}>
+                    {t.chooseVideo}
+                  </button>
+                  {linkForm}
+                </div>
+              )}
               {url ? (
                 <div
                   className={`video-wrap ${Playback === 'audio' ? 'audio-wrap' : ''}${playing ? ' is-playing' : ''}`}
@@ -1072,7 +1085,7 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
                   </div>
                 </div>
               )}
-              {linkForm}
+              {!file && linkForm}
               <div className="video-foot">
                 <span>
                   <Icon name="lock" size={13} />
@@ -1563,7 +1576,7 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
                   )}
                 </div>
               )}
-              {scan && (
+              {scan && (scan.tracks.length > 0 || needsSubtitles) && (
                 <div className="embedded-tracks">
                   {scan.tracks.length ? (
                     <>

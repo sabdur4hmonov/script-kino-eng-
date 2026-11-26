@@ -1503,6 +1503,10 @@ footer {
   }
 }
 
+.change-media {
+  margin-bottom: 13px;
+}
+
 .media-link {
   display: grid;
   gap: 6px;

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { uz as t } from '../src/i18n/uz'
 
 test('production headers protect the landing page and allow a local subtitle lesson', async ({ page }) => {
   const violations: string[] = []
@@ -23,9 +24,21 @@ test('production headers protect the landing page and allow a local subtitle les
 
 test('the demo has official credits and resumes in a separate session', async ({ page }) => {
   await page.goto('/')
+  const linkForm = page.getByRole('textbox', { name: t.mediaLink })
+  await expect(linkForm).toBeVisible()
   await page.getByRole('button', { name: 'Namunani sinab ko‘ring' }).click()
   await expect(page.getByRole('link', { name: 'Tears of Steel © Blender Foundation · qisqartirildi' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'CC BY 3.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/3.0/')
+  await expect(page.locator('.subtitle-status')).toContainText(t.demoSource)
+  await expect(page.locator('.loading')).toHaveCount(0)
+  await expect(page.getByText(t.noTracks, { exact: true })).toHaveCount(0)
+  await expect(linkForm).toHaveCount(0)
+  const changeVideo = page.getByRole('button', { name: t.changeVideo })
+  await changeVideo.click()
+  await expect(changeVideo).toHaveAttribute('aria-expanded', 'true')
+  await expect(linkForm).toBeVisible()
+  await changeVideo.click()
+  await expect(linkForm).toHaveCount(0)
   const before = await page.locator('.line-count').innerText()
   await page.getByRole('button', { name: /^O‘tkazib yuborish/ }).click()
   await expect(page.locator('.line-count')).not.toHaveText(before)
@@ -36,4 +49,5 @@ test('the demo has official credits and resumes in a separate session', async ({
   await expect(page.locator('.line-count')).toHaveText(after)
   await page.getByLabel('Video tanlang', { exact: true }).setInputFiles('test-media/sample.mp4')
   await expect(page.getByRole('link', { name: 'CC BY 3.0' })).toHaveCount(0)
+  await expect(linkForm).toHaveCount(0)
 })
