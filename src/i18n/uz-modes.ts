@@ -39,6 +39,8 @@ export const uzModes = {
   gapBlanks: 'Bo‘sh joylar soni',
   gapCorrect: 'To‘g‘ri!',
   gapResult: 'Natija',
+  gapNoWord: 'Bu jumlada yashiradigan so‘z yo‘q — keyingisiga o‘ting.',
+  raceNoText: 'Bu jumlada yoziladigan matn yo‘q — keyingisiga o‘ting.',
   memoryShowing: 'Eslab qoling',
   memoryHidden: 'Endi xotiradan yozing',
   memoryStart: 'Jumlani ko‘rsatish',

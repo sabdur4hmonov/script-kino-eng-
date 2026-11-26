@@ -10,9 +10,10 @@ async function open(page: Page) {
   await page.getByLabel('Video tanlang', { exact: true }).setInputFiles(media('sample.mp4'))
   await expect(page.getByRole('button', { name: 'SRT / VTT qo‘shish', exact: true })).toBeEnabled()
   await page.getByLabel('SRT / VTT qo‘shish', { exact: true }).setInputFiles(media('sample.srt'))
-  await expect(page.getByRole('tablist', { name: 'Mashq rejimi' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Mashq rejimi' })).toBeVisible()
 }
-const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true })
+const tab = (page: Page, name: string) =>
+  page.getByRole('group', { name: 'Mashq rejimi' }).getByRole('button', { name, exact: true })
 
 test('gap fill and memory modes record results without touching dictation stats', async ({
   page,
@@ -46,7 +47,7 @@ test('gap fill and memory modes record results without touching dictation stats'
   // mode is remembered for this file
   await page.reload()
   await page.getByLabel('Video tanlang', { exact: true }).setInputFiles(media('sample.mp4'))
-  await expect(tab(page, 'Xotiradan')).toHaveAttribute('aria-selected', 'true')
+  await expect(tab(page, 'Xotiradan')).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('race mode finishes, sets a personal best and shares a card', async ({ page }, info) => {

@@ -3,6 +3,24 @@ import { uzModes as t } from '../i18n/uz-modes'
 
 export type ShareStat = { label: string; value: string }
 
+// Older Safari has no CanvasRenderingContext2D.roundRect.
+function roundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  if (typeof ctx.roundRect === 'function') return ctx.roundRect(x, y, w, h, r)
+  ctx.moveTo(x + r, y)
+  ctx.arcTo(x + w, y, x + w, y + h, r)
+  ctx.arcTo(x + w, y + h, x, y + h, r)
+  ctx.arcTo(x, y + h, x, y, r)
+  ctx.arcTo(x, y, x + w, y, r)
+  ctx.closePath()
+}
+
 const W = 1080
 const H = 1920
 
@@ -40,7 +58,7 @@ export async function makeShareCard(mode: string, stats: ShareStat[], site: stri
   }
   ctx.fillStyle = '#ffb547'
   ctx.beginPath()
-  ctx.roundRect(90, 170, 110, 110, 30)
+  roundedRect(ctx, 90, 170, 110, 110, 30)
   ctx.fill()
   ctx.fillStyle = '#1a1104'
   for (const [x, h] of [
@@ -69,7 +87,7 @@ export async function makeShareCard(mode: string, stats: ShareStat[], site: stri
     const y = 760 + i * 250
     ctx.fillStyle = 'rgba(255,255,255,0.05)'
     ctx.beginPath()
-    ctx.roundRect(90, y, W - 180, 210, 36)
+    roundedRect(ctx, 90, y, W - 180, 210, 36)
     ctx.fill()
     ctx.fillStyle = '#a39dab'
     ctx.font = '600 38px "Inter Variable", system-ui, sans-serif'

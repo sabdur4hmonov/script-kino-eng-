@@ -123,7 +123,7 @@ export default function RaceMode({ host, guide }: { host: ModeHost; guide: boole
   const lanes = [
     {
       name: t.raceYou,
-      pos: phase === 'done' ? 1 : progress.correct / target.length,
+      pos: phase === 'done' ? 1 : progress.correct / Math.max(1, target.length),
       tone: '#ffb547',
       you: true,
     },
@@ -262,7 +262,14 @@ export default function RaceMode({ host, guide }: { host: ModeHost; guide: boole
         </div>
       )}
 
-      {phase === 'ready' || phase === 'countdown' ? (
+      {!target ? (
+        <div className="practice-actions">
+          <p className="mode-note">{t.raceNoText}</p>
+          <button type="button" className="button ghost" onClick={host.advance}>
+            {t.next}
+          </button>
+        </div>
+      ) : phase === 'ready' || phase === 'countdown' ? (
         <div className="practice-actions">
           <button
             type="button"

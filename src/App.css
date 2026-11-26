@@ -1678,7 +1678,7 @@ footer {
 .mode-tabs button:hover {
   color: var(--text);
 }
-.mode-tabs button[aria-selected='true'] {
+.mode-tabs button[aria-pressed='true'] {
   background: var(--surface);
   border-color: var(--line);
   color: var(--accent-text);

@@ -72,7 +72,7 @@ export default function GapMode({ host, guide }: { host: ModeHost; guide: boolea
           (sum, i) => sum + (verdicts[i] === 'correct' ? 1 : verdicts[i] === 'spelling' ? 0.5 : 0),
           0,
         ) /
-          indices.length) *
+          Math.max(1, indices.length)) *
           100,
       )
     : 0
@@ -136,6 +136,7 @@ export default function GapMode({ host, guide }: { host: ModeHost; guide: boolea
           )
         })}
       </p>
+      {!indices.length && <p className="mode-note">{t.gapNoWord}</p>}
       <div className="practice-actions">
         <button
           type="button"
@@ -145,6 +146,11 @@ export default function GapMode({ host, guide }: { host: ModeHost; guide: boolea
         >
           {verdicts ? t.next : t.check}
         </button>
+        {!verdicts && (
+          <button type="button" className="text-button skip" onClick={host.advance}>
+            {t.skip} ↗
+          </button>
+        )}
         {verdicts && (
           <span
             className={`mode-score ${score >= 90 ? 'score-good' : score >= 50 ? 'score-mid' : 'score-low'}`}

@@ -1189,13 +1189,12 @@ export default function App({ initialMedia, demoSubtitles }: { initialMedia: Fil
                 )}
               </div>
               {!!session?.cues.length && (
-                <div className="mode-tabs" role="tablist" aria-label={uzModes.modesLabel}>
+                <div className="mode-tabs" role="group" aria-label={uzModes.modesLabel}>
                   {(['dictation', 'gap', 'memory', 'race', 'rain', 'shadow'] as const).map((value) => (
                     <button
                       key={value}
                       type="button"
-                      role="tab"
-                      aria-selected={mode === value}
+                      aria-pressed={mode === value}
                       onClick={() => setMode(value)}
                     >
                       {uzModes.modeNames[value]}

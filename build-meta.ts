@@ -26,7 +26,9 @@ export function buildInfo() {
 }
 
 function siteOrigin() {
-  const configured = process.env.SITE_URL || process.env.CF_PAGES_URL
+  // CF_PAGES_URL is a per-deployment hash URL; only previews (non-production branches) use it.
+  const preview = process.env.CF_PAGES_BRANCH && process.env.CF_PAGES_BRANCH !== 'main'
+  const configured = process.env.SITE_URL || (preview ? process.env.CF_PAGES_URL : '')
   if (!configured) return defaultOrigin
   const url = new URL(configured)
   if (url.protocol !== 'https:' || url.username || url.password) throw new Error('SITE_URL must use HTTPS')

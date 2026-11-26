@@ -150,7 +150,7 @@ export const uz = {
   loading: 'Yuklanmoqda…',
   numbered: 'Butun va o‘nli sonlarni raqam yoki so‘z bilan yozish mumkin. Oddiy qisqartmalar ochiq shaklda ham qabul qilinadi.',
   privacyTitle: 'Sizning kinongiz. Sizning mashqingiz.',
-  privacyBody: 'Video, ovoz va natijalar qurilmangizda qoladi. AI modeli va dekoder fayllari zarur bo‘lganda yuklanadi. Tarjima tugmasi bosilsa, tanlangan so‘z Google Translate’da ochiladi.',
+  privacyBody: 'Video, ovoz va natijalar qurilmangizda qoladi. AI modeli va dekoder fayllari zarur bo‘lganda yuklanadi. Shadowing yozuvlari ham hech qayerga yuborilmaydi. Tarjima tugmasi bosilsa, tanlangan so‘z Google Translate’da ochiladi.',
   minute: 'daq',
   percent: '%',
   close: 'Yopish',

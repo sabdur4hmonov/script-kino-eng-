@@ -23,6 +23,9 @@ describe('gap fill', () => {
     const words = tokenize(text).map((token) => token.word)
     for (const i of pickGapIndices(text, { count: 3 })) expect(words[i]).not.toBe('maria')
   })
+  it('returns no blank when a sentence has no usable word', () => {
+    expect(pickGapIndices('♪ 42 ♪')).toEqual([])
+  })
   it('skips doubtful words and caps the count at the candidates', () => {
     expect(pickGapIndices('Go home.', { count: 3, doubtful: new Set(['home']) })).toEqual([0])
   })
