@@ -26,10 +26,10 @@ The production app is only `dist/`. It does not need a running Node server.
 1. Cloudflare boshqaruv paneliga kiring va **Workers & Pages** bo‘limini oching.
 2. **Create** → **Pages** → **Connect to Git** ni tanlang. GitHub so‘rasa, repozitoriyga kirishga ruxsat bering.
 3. `sabdur4hmonov/script-kino-eng-` repozitoriysini tanlang, **Begin setup** tugmasini bosing va **Production branch** maydonida `main` ni belgilang.
-4. **Build command** maydoniga `npm run build`, **Build output directory** maydoniga `dist` yozing. **Root directory** maydonini bo‘sh qoldiring. **Environment variables** bo‘limida `NODE_VERSION` qiymatini `24` qilib qo‘shing. Agar loyiha nomi `kinotingla` bo‘lmasa (nom band bo‘lsa), `SITE_URL` qiymatini haqiqiy manzilga qo‘ying, masalan `https://kinotingla-uz.pages.dev` — Telegram preview rasmi shu manzildan olinadi.
+4. **Build command** maydoniga `npm run build`, **Build output directory** maydoniga `dist` yozing. **Root directory** maydonini bo‘sh qoldiring. Node versiyasi repodagi `.node-version` faylidan (24) olinadi, `.npmrc` esa build paytida keraksiz CUDA yuklashni o‘chiradi — qo‘shimcha o‘zgaruvchi shart emas. Agar loyiha nomi `kinotingla` bo‘lmasa (nom band bo‘lsa), `SITE_URL` qiymatini haqiqiy manzilga qo‘ying, masalan `https://kinotingla-uz.pages.dev` — Telegram preview rasmi shu manzildan olinadi.
 5. **Save and Deploy** tugmasini bosing. Joylash tugagach, Cloudflare bergan bepul `*.pages.dev` manzilini oching. Keyingi safar `main` tarmog‘iga yuborilgan o‘zgarishlar avtomatik joylanadi.
 
-Keyingi o‘zgarishlarni GitHub’ga yuborishdan oldin terminalda `npm run predeploy` buyrug‘ini ishga tushiring. U avval loyiha buildini yaratadi, so‘ng unit testlarni bajaradi.
+Keyingi o‘zgarishlarni GitHub’ga yuborishdan oldin terminalda `npm run predeploy` buyrug‘ini ishga tushiring. U avval loyiha buildini yaratadi, so‘ng unit testlarni bajaradi. Yangi kompyuterda birinchi marta oldin `npm run test:fixtures` ni bajaring (ffmpeg kerak), aks holda test fayllari yo‘qligi haqida xabar chiqadi.
 
 [Cloudflare Pages’ning Git orqali joylash bo‘yicha rasmiy qo‘llanmasi](https://developers.cloudflare.com/pages/get-started/git-integration/)
 

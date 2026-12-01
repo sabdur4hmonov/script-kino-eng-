@@ -1,9 +1,15 @@
 import react from '@vitejs/plugin-react'
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import type { Plugin } from 'vite'
 import { buildInfo, socialMetadata } from './build-meta.ts'
 
-const ortVersion = '1.31.0-dev.20260914-8d85527a0'
+// Keep the CDN wasm URL in step with the installed runtime so an upgrade cannot mix versions.
+const ortVersion = (
+  JSON.parse(readFileSync(new URL('./node_modules/onnxruntime-web/package.json', import.meta.url), 'utf8')) as {
+    version: string
+  }
+).version
 
 function remoteOrtWasm(): Plugin {
   return {
